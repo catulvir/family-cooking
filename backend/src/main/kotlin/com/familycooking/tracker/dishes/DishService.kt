@@ -7,6 +7,7 @@ import com.familycooking.tracker.dishes.api.toResponse
 import com.familycooking.tracker.photos.PhotoKind
 import com.familycooking.tracker.photos.PhotoReferenceService
 import com.familycooking.tracker.recipes.RecipeReferenceService
+import com.familycooking.tracker.users.MemberReferenceService
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -21,16 +22,18 @@ class DishService(
     private val repository: DishRepository,
     private val recipes: RecipeReferenceService,
     private val photos: PhotoReferenceService,
+    private val members: MemberReferenceService,
 ) {
     fun list(actor: AppUserPrincipal): List<DishResponse> {
         val dishes = repository.findAllOrdered()
         val references = recipes.findAll(dishes.mapNotNull { it.recipeId }.toSet())
         val images = photos.findAll(PhotoKind.DISH, dishes.map { it.id }.toSet())
-        return dishes.map { it.toResponse(canEdit(it, actor), references[it.recipeId], images[it.id]) }
+        val creators = members.findAll(dishes.map { it.createdBy }.toSet())
+        return dishes.map { it.toResponse(canEdit(it, actor), references[it.recipeId], images[it.id], creators[it.createdBy]) }
     }
 
     fun get(id: UUID, actor: AppUserPrincipal): DishResponse =
-        find(id).let { it.toResponse(canEdit(it, actor), recipes.requireExisting(it.recipeId), photo(it)) }
+        find(id).let { it.toResponse(canEdit(it, actor), recipes.requireExisting(it.recipeId), photo(it), creator(it)) }
 
     @Transactional
     fun create(request: DishRequest, actor: AppUserPrincipal): DishResponse {
@@ -44,8 +47,7 @@ class DishService(
                 createdBy = actor.id,
                 recipeId = recipe?.id,
             ),
-        )
-            .toResponse(true, recipe)
+        ).let { it.toResponse(true, recipe, creator = creator(it)) }
     }
 
     @Transactional
@@ -59,10 +61,12 @@ class DishService(
         dish.notes = request.notes
         dish.updatedAt = Instant.now()
         dish.recipeId = recipe?.id
-        return dish.toResponse(true, recipe, photo(dish))
+        return dish.toResponse(true, recipe, photo(dish), creator(dish))
     }
 
     private fun photo(dish: Dish) = photos.find(PhotoKind.DISH, dish.id)
+
+    private fun creator(dish: Dish) = members.find(dish.createdBy)
 
     private fun find(id: UUID): Dish = repository.findById(id).orElseThrow { DishNotFoundException() }
 

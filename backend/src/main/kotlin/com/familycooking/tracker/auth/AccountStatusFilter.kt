@@ -1,6 +1,6 @@
 package com.familycooking.tracker.auth
 
-import com.familycooking.tracker.users.AppUserRepository
+import com.familycooking.tracker.users.UserAccountService
 import com.familycooking.tracker.users.UserStatus
 import com.familycooking.tracker.config.frontendRequests
 import jakarta.servlet.FilterChain
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
 
 @Component
-class AccountStatusFilter(private val userRepository: AppUserRepository) : OncePerRequestFilter() {
+class AccountStatusFilter(private val accounts: UserAccountService) : OncePerRequestFilter() {
     override fun shouldNotFilter(request: HttpServletRequest): Boolean = frontendRequests.matches(request)
 
     override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, filterChain: FilterChain) {
@@ -23,7 +23,7 @@ class AccountStatusFilter(private val userRepository: AppUserRepository) : OnceP
             return
         }
 
-        val user = userRepository.findById(principal.id).orElse(null)
+        val user = accounts.findUser(principal.id)
         if (user == null || user.status == UserStatus.DISABLED || user.passwordHash == null) {
             request.getSession(false)?.invalidate()
             SecurityContextHolder.clearContext()

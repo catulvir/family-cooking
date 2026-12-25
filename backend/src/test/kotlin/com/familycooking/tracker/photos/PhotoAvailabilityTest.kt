@@ -30,7 +30,7 @@ class PhotoAvailabilityTest {
         assertEquals(3, calls)
         unavailable = true
         assertEquals(PhotoStorageStatus(true, false), availability.status())
-        assertEquals(503, assertThrows(PhotoException::class.java) { availability.requireReady() }.status)
+        assertEquals(PhotoProblem.PHOTO_UNAVAILABLE, assertThrows(PhotoException::class.java) { availability.requireReady() }.problem)
     }
 
     @Test

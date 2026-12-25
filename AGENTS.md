@@ -37,6 +37,7 @@ npm run build
 
 - Generally split backend DTOs, repositories, services, and controllers into separate files within their domain module, following neighboring code (for example, `RecipeTagDtos.kt`, `RecipeTagRepository.kt`, `RecipeTagService.kt`, and `RecipeTagController.kt`).
 - Keep related request/response types and small supporting types together when useful; avoid combining the persistence, business logic, and HTTP layers in a single file.
+- Controllers and filters handle HTTP and call services. Services make decisions and use no web types. Only repositories contain SQL, and only Storage adapters call Storage. `LayerTest` enforces this.
 
 ## Verification timing
 

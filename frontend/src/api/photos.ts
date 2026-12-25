@@ -59,23 +59,23 @@ async function photoFrom(response: Response) {
   return ((await response.json()) as { photo: PhotoSummary | null }).photo
 }
 
-/** `parent` is the API path of the resource that owns the photo, such as `/api/v1/dishes/{id}`. */
+/** `path` is the API path of one photo, such as `/api/v1/dishes/{id}/photo`. */
 export const photosApi = {
   status: async () =>
     (await (await request('/api/v1/photos/status')).json()) as { enabled: boolean; ready: boolean },
-  current: async (parent: string) => photoFrom(await request(`${parent}/photo`)),
-  upload: async (parent: string, file: File, attempt: PhotoAttempt) => {
+  current: async (path: string) => photoFrom(await request(path)),
+  upload: async (path: string, file: File, attempt: PhotoAttempt) => {
     const body = new FormData()
     body.append('request', new Blob([JSON.stringify(attempt)], { type: 'application/json' }))
     body.append('file', file)
     // No Content-Type: the browser adds the multipart boundary.
     const headers = { 'X-CSRF-TOKEN': await csrfToken() }
-    return photoFrom(await request(`${parent}/photo`, { method: 'PUT', headers, body }))
+    return photoFrom(await request(path, { method: 'PUT', headers, body }))
   },
-  remove: async (parent: string, attempt: PhotoAttempt) => {
+  remove: async (path: string, attempt: PhotoAttempt) => {
     const headers = { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': await csrfToken() }
     const body = JSON.stringify(attempt)
-    return photoFrom(await request(`${parent}/photo`, { method: 'DELETE', headers, body }))
+    return photoFrom(await request(path, { method: 'DELETE', headers, body }))
   },
   image: async (id: string, variant: PhotoVariant, signal: AbortSignal) =>
     (await request(`/api/v1/photos/${id}/${variant}`, { signal })).blob(),

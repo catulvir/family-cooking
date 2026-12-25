@@ -1,6 +1,7 @@
 import { ArrowLeft, Pencil } from 'lucide-react'
 import type { Recipe } from './api/recipes'
 import type { RecipeLink } from './api/dishes'
+import Creator from './Creator'
 import { TagLabels } from './RecipeTags'
 
 export default function RecipeDetail({
@@ -43,6 +44,7 @@ export default function RecipeDetail({
       {recipe && (
         <>
           {photo}
+          <Creator member={recipe.creator} />
           {recipe.servings !== null && <p>Servings: {recipe.servings}</p>}
           <TagLabels tags={recipe.tags} />
           <div className="recipe-content">

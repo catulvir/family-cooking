@@ -22,9 +22,9 @@ class PhotoRepository(private val jdbc: JdbcTemplate) {
         ).singleOrNull()
     }
 
-    fun parent(slot: UUID): PhotoParent = jdbc.query("SELECT * FROM photo_slots WHERE id = ?", { row, _ ->
+    fun parent(slot: UUID): PhotoParent? = jdbc.query("SELECT * FROM photo_slots WHERE id = ?", { row, _ ->
         PhotoKind.entries.firstNotNullOf { kind -> row.getObject(kind.column, UUID::class.java)?.let { PhotoParent(kind, it) } }
-    }, slot).singleOrNull() ?: photoMissing()
+    }, slot).singleOrNull()
 
     fun find(id: UUID): PhotoRecord? = jdbc.query("SELECT * FROM photos WHERE id = ?", { row, _ -> photo(row) }, id).singleOrNull()
 
@@ -33,13 +33,13 @@ class PhotoRepository(private val jdbc: JdbcTemplate) {
     ).singleOrNull()
 
     /** Active photos for many parents in one query, for list responses. */
-    fun currentSummaries(kind: PhotoKind, parents: Set<UUID>): Map<UUID, PhotoSummary> {
+    fun currentForAll(kind: PhotoKind, parents: Set<UUID>): Map<UUID, PhotoRecord> {
         if (parents.isEmpty()) return emptyMap()
         return jdbc.query(
             """SELECT s.${kind.column} AS parent_id, p.* FROM photo_slots s JOIN photos p ON p.slot_id = s.id
                WHERE p.state = 'ACTIVE' AND s.${kind.column} = ANY (?)""",
             PreparedStatementSetter { it.setArray(1, it.connection.createArrayOf("uuid", parents.toTypedArray())) },
-            RowMapper { row, _ -> row.getObject("parent_id", UUID::class.java) to photo(row).summary() },
+            RowMapper { row, _ -> row.getObject("parent_id", UUID::class.java) to photo(row) },
         ).toMap()
     }
 

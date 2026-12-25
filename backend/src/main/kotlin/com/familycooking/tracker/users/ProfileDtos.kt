@@ -1,5 +1,6 @@
 package com.familycooking.tracker.users
 
+import com.familycooking.tracker.photos.PhotoSummary
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.PositiveOrZero
 import jakarta.validation.constraints.Size
@@ -12,6 +13,6 @@ class ProfileInput(
     val displayName: String? = displayName?.trim()?.ifEmpty { null }
 }
 
-data class ProfileResponse(val email: String, val displayName: String?, val version: Long)
+data class ProfileResponse(val email: String, val displayName: String?, val version: Long, val avatar: PhotoSummary?)
 
 class ProfileConflictException : RuntimeException("Your profile changed elsewhere. Reload the latest profile before saving.")

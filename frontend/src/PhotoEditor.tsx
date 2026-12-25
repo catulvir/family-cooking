@@ -3,6 +3,13 @@ import { ImagePlus, Trash2, Upload, UtensilsCrossed } from 'lucide-react'
 import { photoAccept, photoLimits } from './photoFiles'
 import type { PhotoChanges, PhotoParent } from './usePhotoChanges'
 import PhotoImage from './PhotoImage'
+import Avatar from './Avatar'
+
+const wording = {
+  meal: { label: 'Meal photo', place: 'the meal' },
+  recipe: { label: 'Recipe photo', place: 'the recipe' },
+  profile: { label: 'Profile photo', place: 'your profile' },
+}
 
 interface PhotoEditorProps {
   photos: PhotoChanges
@@ -27,7 +34,7 @@ export function PhotoThumbnail({ photos, parent }: PhotoEditorProps) {
   )
 }
 
-/** The photo of a saved meal or recipe, with its own actions. Give it a `key` of the parent ID. */
+/** The photo of a saved meal, recipe, or profile, with its own actions. Give it a `key` of the parent ID. */
 export default function PhotoEditor({
   photos,
   parent,
@@ -35,7 +42,7 @@ export default function PhotoEditor({
   editable = false,
   active = true,
 }: PhotoEditorProps & {
-  noun: 'meal' | 'recipe'
+  noun: keyof typeof wording
   editable?: boolean
   active?: boolean
 }) {
@@ -69,15 +76,17 @@ export default function PhotoEditor({
   const choose = () => input.current?.click()
 
   return (
-    <section className="photo-editor" aria-label={noun === 'meal' ? 'Meal photo' : 'Recipe photo'}>
+    <section className={`photo-editor ${noun}`} aria-label={wording[noun].label}>
       {photo ? (
         <PhotoImage
           key={photo.id}
           photo={photo}
           variant="detail"
-          alt={`Photo of ${parent.name}`}
+          alt={noun === 'profile' ? 'Your profile photo' : `Photo of ${parent.name}`}
           onMissing={() => void photos.refresh(parent.id, photo.id)}
         />
+      ) : noun === 'profile' ? (
+        <Avatar name={parent.name} />
       ) : (
         <p className="photo-empty">
           <UtensilsCrossed aria-hidden="true" /> No photo yet.
@@ -107,7 +116,7 @@ export default function PhotoEditor({
           <output>{notice}</output>
           {stage === 'confirm' ? (
             <section aria-label="Confirm photo removal">
-              <p>Remove this photo from the {noun}? This cannot be undone.</p>
+              <p>Remove this photo from {wording[noun].place}? This cannot be undone.</p>
               <div className="form-actions">
                 <button
                   ref={keepButton}

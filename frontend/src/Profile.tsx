@@ -1,14 +1,20 @@
 import { useEffect, useState } from 'react'
 import ProfileForm from './ProfileForm'
+import PhotoEditor from './PhotoEditor'
+import type { PhotoChanges, PhotoParent } from './usePhotoChanges'
 import { profileApi, type ProfileData } from './api/profile'
 import { messageFrom } from './errors'
 
 export default function Profile({
   active,
+  photos,
+  self,
   onChanged,
 }: {
   active: boolean
-  onChanged: (displayName: string | null) => void
+  photos: PhotoChanges
+  self: PhotoParent
+  onChanged: (profile: ProfileData) => void
 }) {
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [error, setError] = useState('')
@@ -21,7 +27,7 @@ export default function Profile({
       .then((value) => {
         if (!cancelled) {
           setProfile(value)
-          onChanged(value.displayName)
+          onChanged(value)
         }
       })
       .catch((reason) => {
@@ -35,10 +41,14 @@ export default function Profile({
     }
   }, [loading, onChanged])
   return (
-    <section aria-labelledby="profile-title">
+    <section className="journal" aria-labelledby="profile-title">
       <h2 id="profile-title">Profile</h2>
       {profile ? (
-        <ProfileForm initialProfile={profile} active={active} onChanged={onChanged} />
+        <>
+          {/* Outside the form: photo changes never touch the name draft. */}
+          <PhotoEditor photos={photos} parent={self} noun="profile" editable active={active} />
+          <ProfileForm initialProfile={profile} active={active} onChanged={onChanged} />
+        </>
       ) : error ? (
         <>
           <p className="error" role="alert">

@@ -284,6 +284,49 @@ class PhotoLifecycleTest : PostgresTestSupport() {
     }
 
     @Test
+    fun `members see each others names and avatars but never email addresses`() {
+        fun read(path: String, account: AppUser) =
+            mvc.perform(get(path).with(user(AppUserPrincipal.from(account)))).andExpect(status().isOk)
+        val shared = listOf(
+            "/api/v1/dishes" to "$[0].creator", "/api/v1/dishes/$dish" to "$.creator", "/api/v1/recipes/$recipe" to "$.creator",
+        )
+        for ((path, creator) in shared) {
+            read(path, other).andExpect(jsonPath("$creator.id").value(member.id.toString()))
+                .andExpect(jsonPath("$creator.displayName").value(null as Any?))
+                .andExpect(jsonPath("$creator.avatar").value(null as Any?))
+        }
+
+        mvc.perform(put("/api/v1/profile").with(user(AppUserPrincipal.from(member))).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"displayName":"Anna","version":0}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.avatar").value(null as Any?))
+        val avatar = photoId(upload(path = "/api/v1/profile/avatar").andExpect(status().isOk))
+        val foreign = photoId(upload(path = "/api/v1/profile/avatar", account = admin).andExpect(status().isOk))
+        storage.verifiedBuckets.clear()
+        for ((path, creator) in shared) {
+            val body = read(path, other).andExpect(jsonPath("$creator.displayName").value("Anna"))
+                .andExpect(jsonPath("$creator.avatar.id").value(avatar.toString()))
+                .andExpect(jsonPath("$creator.email").doesNotExist())
+                .andReturn().response.contentAsString
+            assertFalse(body.contains(member.email))
+        }
+        // Editing as an administrator keeps the original creator.
+        mvc.perform(put("/api/v1/dishes/$dish").with(user(AppUserPrincipal.from(admin))).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"name":"Edited","preparedOn":"2026-11-15"}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.creator.avatar.id").value(avatar.toString()))
+
+        for ((account, id) in listOf(member to avatar, admin to foreign)) {
+            read("/api/v1/profile", account).andExpect(jsonPath("$.avatar.id").value(id.toString()))
+            read("/api/v1/auth/me", account).andExpect(jsonPath("$.avatar.id").value(id.toString()))
+                .andExpect(jsonPath("$.id").value(account.id.toString()))
+        }
+        // The avatar change did not stale an open name draft.
+        mvc.perform(put("/api/v1/profile").with(user(AppUserPrincipal.from(member))).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"displayName":"Anna K","version":1}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.avatar.id").value(avatar.toString()))
+        assertTrue(storage.verifiedBuckets.isEmpty())
+    }
+
+    @Test
     fun `reading an image verifies only the bucket that holds it`() {
         val id = photoId(upload().andExpect(status().isOk))
         storage.verifiedBuckets.clear()
@@ -378,14 +421,14 @@ class PhotoLifecycleTest : PostgresTestSupport() {
                 gate.await()
                 try {
                     lifecycle.publish(parent, member.id, reservation.photo.operationId)
-                    200
+                    null
                 } catch (exception: PhotoException) {
                     lifecycle.abandon(reservation.photo.operationId)
-                    exception.status
+                    exception.problem
                 }
             }) }
             gate.countDown()
-            assertEquals(listOf(200, 409), results.map { it.get(10, TimeUnit.SECONDS) }.sorted())
+            assertEquals(setOf(null, PhotoProblem.PHOTO_CONFLICT), results.map { it.get(10, TimeUnit.SECONDS) }.toSet())
         }
         assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM photos WHERE state = 'ACTIVE'", Int::class.java))
         assertEquals(0L, jdbc.queryForObject("SELECT version FROM recipes WHERE id = ?", Long::class.java, recipe))

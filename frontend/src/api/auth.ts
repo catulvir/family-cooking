@@ -1,8 +1,19 @@
+import type { PhotoSummary } from './photos'
+
 const apiOrigin = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? ''
 
+/** What members see about each other; never an email. */
+export interface MemberSummary {
+  id: string
+  displayName: string | null
+  avatar: PhotoSummary | null
+}
+
 export interface CurrentUser {
+  id?: string
   email: string
   displayName?: string | null
+  avatar?: PhotoSummary | null
   role: 'ADMIN' | 'MEMBER'
   status: 'PENDING' | 'ACTIVE' | 'DISABLED'
   mustChangePassword: boolean

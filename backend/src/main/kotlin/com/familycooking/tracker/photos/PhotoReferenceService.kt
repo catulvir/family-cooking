@@ -9,7 +9,7 @@ import java.util.UUID
 @Transactional(readOnly = true)
 class PhotoReferenceService(private val repository: PhotoRepository, private val properties: PhotoProperties) {
     fun findAll(kind: PhotoKind, parents: Set<UUID>): Map<UUID, PhotoSummary> =
-        if (properties.enabled) repository.currentSummaries(kind, parents) else emptyMap()
+        if (properties.enabled) repository.currentForAll(kind, parents).mapValues { it.value.summary() } else emptyMap()
 
     fun find(kind: PhotoKind, parent: UUID): PhotoSummary? = findAll(kind, setOf(parent))[parent]
 }

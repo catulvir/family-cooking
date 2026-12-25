@@ -20,9 +20,9 @@ export interface PhotoParent {
 
 /**
  * Photo selections, running requests, and results for the parents of one view. It lives above
- * the detail screen so that navigation keeps a pending selection. `basePath` is the API collection.
+ * the detail screen so that navigation keeps a pending selection. `photoPath` gives the API path of a parent's photo.
  */
-export function usePhotoChanges(basePath: string, needed: boolean) {
+export function usePhotoChanges(photoPath: (parentId: string) => string, needed: boolean) {
   const [changes, setChanges] = useState<Record<string, PhotoChange>>({})
   // Results that parents loaded earlier do not know about yet. Photo IDs are never reused, so a
   // parent holding an ID that is neither the latest nor a superseded one was loaded afterwards.
@@ -46,7 +46,6 @@ export function usePhotoChanges(basePath: string, needed: boolean) {
     }
   }, [needed])
 
-  const parentPath = (id: string) => `${basePath}/${id}`
   const patch = (id: string, next: PhotoChange) =>
     setChanges((current) => ({ ...current, [id]: { ...current[id], ...next } }))
   const replace = (id: string, next: PhotoChange) =>
@@ -67,7 +66,7 @@ export function usePhotoChanges(basePath: string, needed: boolean) {
 
   const refresh = async (id: string, shown: string | null) => {
     try {
-      const photo = await photosApi.current(parentPath(id))
+      const photo = await photosApi.current(photoPath(id))
       setPhoto(id, photo, shown)
       return photo
     } catch {
@@ -90,14 +89,10 @@ export function usePhotoChanges(basePath: string, needed: boolean) {
     patch(id, { [attemptKey]: attempt, busy: kind, error: undefined, notice: undefined })
     try {
       if (kind === 'upload') {
-        setPhoto(
-          id,
-          await photosApi.upload(parentPath(id), file!, attempt),
-          attempt.expectedPhotoId,
-        )
+        setPhoto(id, await photosApi.upload(photoPath(id), file!, attempt), attempt.expectedPhotoId)
         replace(id, { notice: 'Photo saved.' })
       } else {
-        setPhoto(id, await photosApi.remove(parentPath(id), attempt), attempt.expectedPhotoId)
+        setPhoto(id, await photosApi.remove(photoPath(id), attempt), attempt.expectedPhotoId)
         patch(id, { busy: undefined, removeAttempt: undefined, notice: 'Photo removed.' })
       }
     } catch (reason) {
@@ -137,5 +132,9 @@ export function usePhotoChanges(basePath: string, needed: boolean) {
     remove: (parent: PhotoParent) => run(parent, 'remove'),
   }
 }
+
+export const dishPhotoPath = (id: string) => `/api/v1/dishes/${id}/photo`
+export const recipePhotoPath = (id: string) => `/api/v1/recipes/${id}/photo`
+export const avatarPath = () => '/api/v1/profile/avatar'
 
 export type PhotoChanges = ReturnType<typeof usePhotoChanges>

@@ -3,7 +3,7 @@ import { recipesApi, type Recipe } from './api/recipes'
 import type { RecipeLink } from './api/dishes'
 import RecipeDetail from './RecipeDetail'
 import PhotoEditor from './PhotoEditor'
-import { usePhotoChanges } from './usePhotoChanges'
+import { recipePhotoPath, usePhotoChanges } from './usePhotoChanges'
 import { messageFrom } from './errors'
 
 // A separate read view lets meals open current recipe content without replacing
@@ -20,7 +20,7 @@ export default function LinkedRecipe({
   onRecord: (recipe: RecipeLink) => void
 }) {
   const [recipe, setRecipe] = useState<Recipe>()
-  const photos = usePhotoChanges('/api/v1/recipes', false)
+  const photos = usePhotoChanges(recipePhotoPath, false)
   const [error, setError] = useState('')
   const [request, setRequest] = useState({ id })
   const region = useRef<HTMLElement>(null)

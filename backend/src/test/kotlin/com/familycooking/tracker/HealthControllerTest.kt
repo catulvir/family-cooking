@@ -18,7 +18,7 @@ import org.springframework.test.web.servlet.get
 @ImportAutoConfiguration(exclude = [UserDetailsServiceAutoConfiguration::class])
 class HealthControllerTest(@Autowired private val mockMvc: MockMvc) {
     @MockBean
-    lateinit var appUserRepository: com.familycooking.tracker.users.AppUserRepository
+    lateinit var accounts: com.familycooking.tracker.users.UserAccountService
 
     @Test
     fun `health endpoint is publicly available`() {

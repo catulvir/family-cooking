@@ -8,6 +8,8 @@ interface PhotoImageProps {
   variant: PhotoVariant
   alt: string
   onMissing?: () => void
+  /** Shown instead of a thumbnail while it loads or when it cannot be loaded. */
+  fallback?: React.ReactNode
 }
 
 /** A private photo, fetched with the session. Give it a `key` of the photo ID. */
@@ -23,6 +25,7 @@ function LoadedPhoto({
   variant,
   alt,
   onMissing,
+  fallback,
   onRetry,
 }: PhotoImageProps & { onRetry: () => void }) {
   const [url, setUrl] = useState('')
@@ -76,7 +79,15 @@ function LoadedPhoto({
     <span
       ref={frame}
       className={`photo-frame ${variant}`}
-      style={variant === 'detail' ? { aspectRatio: `${width} / ${height}`, width } : undefined}
+      style={
+        variant === 'detail'
+          ? {
+              aspectRatio: `${width} / ${height}`,
+              // Narrow a tall photo so that all of it fits on the screen.
+              width: `min(${width}px, ${(75 * width) / height}vh)`,
+            }
+          : undefined
+      }
     >
       {url && !failed ? (
         <img src={url} alt={alt} width={width} height={height} onError={() => setFailed(true)} />
@@ -87,9 +98,9 @@ function LoadedPhoto({
             Try loading again
           </button>
         </span>
-      ) : failed ? (
-        <ImageOff aria-hidden="true" />
-      ) : null}
+      ) : (
+        (fallback ?? (failed && <ImageOff aria-hidden="true" />))
+      )}
     </span>
   )
 }

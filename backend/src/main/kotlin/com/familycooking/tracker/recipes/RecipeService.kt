@@ -3,6 +3,7 @@ package com.familycooking.tracker.recipes
 import com.familycooking.tracker.auth.AppUserPrincipal
 import com.familycooking.tracker.photos.PhotoKind
 import com.familycooking.tracker.photos.PhotoReferenceService
+import com.familycooking.tracker.users.MemberReferenceService
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
@@ -14,6 +15,7 @@ class RecipeService(
     private val repository: RecipeRepository,
     private val tags: RecipeTagRepository,
     private val photos: PhotoReferenceService,
+    private val members: MemberReferenceService,
 ) {
     // A single snapshot keeps totals and content consistent across multiple reads.
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -28,8 +30,7 @@ class RecipeService(
             if (!id.toString().equals(value, ignoreCase = true)) throw RecipeRequestException("Filter tag IDs must be valid UUIDs.")
             id
         }.distinct()
-        val filterTags = tags.findAll(ids)
-        if (filterTags.size != ids.size) throw InvalidTagSelectionException()
+        val filterTags = requireExistingTags(ids)
         val search = RecipeSearch(query, filterTags.groupBy({ it.group }, { it.id }), order)
         val total = repository.count(search)
         val rows = repository.page(page, size, search)
@@ -47,7 +48,7 @@ class RecipeService(
     @Transactional
     fun create(input: RecipeInput, actor: AppUserPrincipal): RecipeDetail {
         val id = UUID.randomUUID()
-        tags.validateSelection(input.tagIds)
+        requireExistingTags(input.tagIds)
         repository.create(id, input, actor.id)
         return detail(find(id), actor)
     }
@@ -57,9 +58,14 @@ class RecipeService(
         val recipe = find(id)
         if (!canEdit(recipe, actor)) throw AccessDeniedException("You cannot edit this recipe")
         val version = input.version ?: throw RecipeRequestException("The recipe version is required when editing.")
-        tags.validateSelection(input.tagIds)
-        repository.update(id, input, version)
+        requireExistingTags(input.tagIds)
+        if (!repository.update(id, input, version)) throw RecipeConflictException()
         return detail(find(id), actor)
+    }
+
+    private fun requireExistingTags(ids: List<UUID>): List<RecipeTag> {
+        val unique = ids.distinct()
+        return tags.findAll(unique).also { if (it.size != unique.size) throw InvalidTagSelectionException() }
     }
 
     private fun find(id: UUID) = repository.find(id) ?: throw RecipeNotFoundException()
@@ -68,5 +74,6 @@ class RecipeService(
         recipe.id, recipe.name, recipe.servings, recipe.notes, repository.ingredients(recipe.id), repository.instructions(recipe.id),
         recipe.createdBy, recipe.createdAt, recipe.updatedAt, recipe.version, canEdit(recipe, actor),
         tags.forRecipes(listOf(recipe.id))[recipe.id].orEmpty(), photos.find(PhotoKind.RECIPE, recipe.id),
+        members.find(recipe.createdBy),
     )
 }

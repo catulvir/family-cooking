@@ -1,12 +1,12 @@
 # Family Cooking Tracker
 
-Private, family-only web application for recording family meals and maintaining reusable recipes with ingredients and instructions. Meals and recipes can have private photos; avatar UI and reviews remain planned.
+Private, family-only web application for recording family meals and maintaining reusable recipes with ingredients and instructions. Meals and recipes can have private photos, and members can have a display name and avatar; reviews remain planned.
 
 ## Current milestone
 
 Latest review follow-up: linked recipes preserve their originating meal after cancelling or saving a cooking draft, and views no longer autofocus on arrival. [Changes and targeted verification](docs/milestone-6-review-fixes.md).
 
-**Milestone 7.4 is implemented locally**: recipe photos can be added, replaced, and removed on saved recipes, with thumbnails in the library. [7.4 handoff](docs/milestone-7.4-handoff.md).
+**Milestone 7 is complete locally**: private photos on meals and recipes, member avatars, and names shown on what each member added. Final verification passed 91 backend tests, 170 frontend tests, and packaged-app checks in Chrome against the real Supabase Storage server software. Checking the finished screens on the hosted app remains after deployment. [7.6 handoff](docs/milestone-7.6-handoff.md).
 
 **Milestone 7.3 is implemented**: meal photos can be added, replaced, and removed on saved meals, with thumbnails in the journal. [7.3 handoff](docs/milestone-7.3-handoff.md).
 
@@ -37,7 +37,7 @@ Milestone **6.4 is implemented**: recipe discovery includes literal name search,
 
 Milestone **6.5 is implemented**: meals can select, replace or clear a recipe link; Record cooking starts a separate unsaved meal. Existing drafts are protected, and links open current recipe content without rewriting saved meal fields. See the [6.5 handoff](docs/milestone-6.5-handoff.md).
 
-There is deliberately no email delivery, invitation token, password-reset, MFA, direct browser connection to Supabase, dish/recipe deletion, reviews, ratings, normalized dish ingredients, or avatar UI yet. Photo APIs require explicit Storage activation and setup.
+There is deliberately no email delivery, invitation token, password-reset, MFA, direct browser connection to Supabase, dish/recipe deletion, reviews, ratings, or normalized dish ingredients yet. Photo APIs require explicit Storage activation and setup.
 
 ## Architecture
 
@@ -183,7 +183,7 @@ Milestones 1–3 provide the implemented foundation, private access, and cooking
 4. **UI design agreement** — accepted direction for screen layouts, visual system, navigation, responsive behaviour, and acceptance scenarios. [Design reference and TDD handoff](docs/milestone-4-ui-design.md).
 5. **App shell and journal redesign** — complete: consolidated styling, botanical decoration, draft preservation, shared Formik/Yup forms, accessible navigation/focus/feedback, responsive browser review, and final verification. [Handoff](docs/milestone-5-handoff.md).
 6. **Recipe library and discovery** — complete locally: reusable recipes, ordered ingredients/instructions, creator/admin editing, protected drafts/conflict recovery, administrator-managed tags, search/filter/sort/pagination and optional meal links. [Final verification and limits](docs/milestone-6-handoff.md).
-7. **Photos and personal profiles** — 7.1 display-name profiles, 7.2 private photo backend, 7.3 meal photos, and 7.4 recipe photos complete locally; avatar UI remains planned. [Implementation plan and Render/Supabase setup changes](docs/milestone-7-plan.md).
+7. **Photos and personal profiles** — 7.1 display-name profiles, 7.2 private photo backend, 7.3 meal photos, 7.4 recipe photos, 7.5 avatars, and 7.6 integrated verification complete locally; the hosted check remains. [Implementation plan and Render/Supabase setup changes](docs/milestone-7-plan.md).
 8. **Favourites and seasonal home** — personal favourites, shared curated collections, and recently cooked dishes.
 9. **Ingredient-aware discovery** — normalized dish ingredients and any/all/exclude ingredient search, independently editable from recipes.
 10. **Reviews and ratings** — optional feedback with explicit visibility, member ownership, and administrator access; rankings only if compatible with review privacy.

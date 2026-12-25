@@ -8,7 +8,7 @@ import RecipeDetail from './RecipeDetail'
 import useRecipeTagCatalogue from './useRecipeTagCatalogue'
 import useRecipeDiscovery from './useRecipeDiscovery'
 import PhotoEditor from './PhotoEditor'
-import { usePhotoChanges } from './usePhotoChanges'
+import { recipePhotoPath, usePhotoChanges } from './usePhotoChanges'
 import { messageFrom } from './errors'
 
 type View =
@@ -35,10 +35,7 @@ export default function Recipes({
   }
   const [view, setView] = useState<View>({ kind: 'list' })
   const discovery = useRecipeDiscovery()
-  const photos = usePhotoChanges(
-    '/api/v1/recipes',
-    view.kind === 'detail' && !!view.recipe?.canEdit,
-  )
+  const photos = usePhotoChanges(recipePhotoPath, view.kind === 'detail' && !!view.recipe?.canEdit)
   const [detailError, setDetailError] = useState('')
   const [notice, setNotice] = useState('')
 

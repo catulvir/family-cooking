@@ -4,6 +4,9 @@ import com.familycooking.tracker.auth.api.ChangePasswordRequest
 import com.familycooking.tracker.auth.api.CurrentUserResponse
 import com.familycooking.tracker.auth.api.LoginRequest
 import com.familycooking.tracker.auth.api.toCurrentUserResponse
+import com.familycooking.tracker.photos.PhotoKind
+import com.familycooking.tracker.photos.PhotoReferenceService
+import com.familycooking.tracker.users.AppUser
 import com.familycooking.tracker.users.ChangePasswordResult
 import com.familycooking.tracker.users.UserAccountService
 import jakarta.servlet.http.HttpServletRequest
@@ -27,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController
 class AuthController(
     private val userAccountService: UserAccountService,
     private val securityContextRepository: HttpSessionSecurityContextRepository,
+    private val photos: PhotoReferenceService,
 ) {
     @PostMapping("/login")
     fun login(
@@ -45,7 +49,7 @@ class AuthController(
         }
         SecurityContextHolder.setContext(context)
         securityContextRepository.saveContext(context, request, response)
-        return ResponseEntity.ok(user.toCurrentUserResponse())
+        return ResponseEntity.ok(currentUser(user))
     }
 
     @PostMapping("/change-password")
@@ -56,7 +60,7 @@ class AuthController(
         return when (val result = userAccountService.changePassword(principal.id, requestBody.currentPassword, requestBody.newPassword)) {
             ChangePasswordResult.UserNotFound -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
             ChangePasswordResult.InvalidCurrentPassword -> ResponseEntity.status(HttpStatus.BAD_REQUEST).build()
-            is ChangePasswordResult.Changed -> ResponseEntity.ok(result.user.toCurrentUserResponse())
+            is ChangePasswordResult.Changed -> ResponseEntity.ok(currentUser(result.user))
         }
     }
 
@@ -69,7 +73,7 @@ class AuthController(
             ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
         val user = userAccountService.findUser(principal.id)
             ?: return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build()
-        return ResponseEntity.ok(user.toCurrentUserResponse())
+        return ResponseEntity.ok(currentUser(user))
     }
 
     @PostMapping("/logout")
@@ -78,4 +82,6 @@ class AuthController(
         SecurityContextHolder.clearContext()
         return ResponseEntity.noContent().build()
     }
+
+    private fun currentUser(user: AppUser) = user.toCurrentUserResponse(photos.find(PhotoKind.AVATAR, user.id))
 }

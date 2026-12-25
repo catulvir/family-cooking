@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { dishesApi, type Dish, type RecipeLink, type CookRequest } from './api/dishes'
 import { ArrowLeft, Pencil, Plus } from 'lucide-react'
 import MealForm from './MealForm'
+import Creator from './Creator'
 import PhotoEditor, { PhotoThumbnail } from './PhotoEditor'
-import { usePhotoChanges } from './usePhotoChanges'
+import { dishPhotoPath, usePhotoChanges } from './usePhotoChanges'
 
 type JournalView =
   | { kind: 'list' }
@@ -31,7 +32,7 @@ export default function Journal({
   const [lastMealReturn, setLastMealReturn] = useState<string | null>(null)
   const [lastCookRequest, setLastCookRequest] = useState<string | null>(null)
   const [pendingRecipe, setPendingRecipe] = useState<CookRequest | null>(null)
-  const photos = usePhotoChanges('/api/v1/dishes', view.kind === 'detail' && view.dish.canEdit)
+  const photos = usePhotoChanges(dishPhotoPath, view.kind === 'detail' && view.dish.canEdit)
   const startRecipeMeal = (recipe: RecipeLink) => {
     setPendingRecipe(null)
     setNotice('')
@@ -232,6 +233,7 @@ function MealDetail({
         {dish.name}
       </h2>
       {photo}
+      <Creator member={dish.creator} />
       {dish.location && <p>{dish.location}</p>}
       {dish.notes && <p className="notes">{dish.notes}</p>}
       {dish.recipe && onOpenRecipe && (
