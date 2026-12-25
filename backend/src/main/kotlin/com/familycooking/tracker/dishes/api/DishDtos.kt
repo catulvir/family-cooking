@@ -1,6 +1,7 @@
 package com.familycooking.tracker.dishes.api
 
 import com.familycooking.tracker.dishes.Dish
+import com.familycooking.tracker.photos.PhotoSummary
 import com.familycooking.tracker.recipes.RecipeReference
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonSetter
@@ -48,8 +49,9 @@ data class DishResponse(
     val updatedAt: Instant,
     val canEdit: Boolean,
     val recipe: RecipeReference?,
+    val photo: PhotoSummary?,
 )
 
-fun Dish.toResponse(canEdit: Boolean, recipe: RecipeReference? = null) = DishResponse(
-    id, name, preparedOn, location, notes, createdBy, createdAt, updatedAt, canEdit, recipe,
+fun Dish.toResponse(canEdit: Boolean, recipe: RecipeReference? = null, photo: PhotoSummary? = null) = DishResponse(
+    id, name, preparedOn, location, notes, createdBy, createdAt, updatedAt, canEdit, recipe, photo,
 )

@@ -1,6 +1,6 @@
 # Milestone 7 — Photos and personal profiles
 
-Status: **7.1 and 7.2 implemented locally on 2026-11-15**; 7.3–7.6 remain planned. [7.1 handoff](milestone-7.1-handoff.md), [7.2 handoff and verification](milestone-7.2-handoff.md). No hosted configuration changes or deployment have been made. The [Storage setup runbook](photo-storage-setup.md) is ready for configuration before hosted acceptance.
+Status: **7.1 and 7.2 implemented on 2026-11-15, 7.3 implemented locally on 2026-12-25**; 7.4–7.6 remain planned. [7.1 handoff](milestone-7.1-handoff.md), [7.2 handoff and verification](milestone-7.2-handoff.md), [7.3 handoff](milestone-7.3-handoff.md). No hosted configuration changes or deployment have been made. The [Storage setup runbook](photo-storage-setup.md) is ready for configuration before hosted acceptance.
 
 Build on the [milestone 6 handoff](milestone-6-handoff.md), its [review fixes](milestone-6-review-fixes.md), and the [accepted visual direction](milestone-4-ui-design.md). Journal remains the initial signed-in view. Add Profile to the Account disclosure; retain the existing meal terminology and cream/terracotta/green interface.
 
@@ -108,6 +108,8 @@ Deliver Storage configuration/adapter, metadata migrations, bounded image valida
 Acceptance: verify JPEG/PNG/HEIC decoding, rotated images, metadata removal, limits, corrupt/spoofed inputs, unauthorized bytes, CSRF, Storage timeout/partial failure, safe retries, restart recovery, and cleanup that never removes referenced images. Exercise actual HEIC codec dependencies and Linux limits; bound native processing outside the JVM. Contract tests verify the actual adapter's paths, credential headers, and error handling against a local HTTP stub. Backend tests do not require production credentials.
 
 ### 7.3 — Meal photos
+
+Implemented: photo controls on meal detail, journal thumbnails, and photo metadata in meal responses. **83 backend tests passed, zero skipped**, and **65 focused frontend tests** passed. Browser review remains in 7.6. [7.3 handoff](milestone-7.3-handoff.md).
 
 Deliver add/preview/upload/replace/remove on saved meal detail, journal thumbnails, fallback states, and credentialed image loading. Keep photo and text saves visibly separate. Selection/preview stays local until Upload; Cancel performs no remote mutation. Accept HEIC/HEIF selection with a filename/format fallback where the browser cannot preview it; the backend converts it on explicit Upload and returns JPEGs.
 

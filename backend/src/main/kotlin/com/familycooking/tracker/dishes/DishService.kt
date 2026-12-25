@@ -4,6 +4,8 @@ import com.familycooking.tracker.auth.AppUserPrincipal
 import com.familycooking.tracker.dishes.api.DishRequest
 import com.familycooking.tracker.dishes.api.DishResponse
 import com.familycooking.tracker.dishes.api.toResponse
+import com.familycooking.tracker.photos.PhotoKind
+import com.familycooking.tracker.photos.PhotoReferenceService
 import com.familycooking.tracker.recipes.RecipeReferenceService
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
@@ -15,15 +17,20 @@ class DishNotFoundException : RuntimeException("Dish not found")
 
 @Service
 @Transactional(readOnly = true)
-class DishService(private val repository: DishRepository, private val recipes: RecipeReferenceService) {
+class DishService(
+    private val repository: DishRepository,
+    private val recipes: RecipeReferenceService,
+    private val photos: PhotoReferenceService,
+) {
     fun list(actor: AppUserPrincipal): List<DishResponse> {
         val dishes = repository.findAllOrdered()
         val references = recipes.findAll(dishes.mapNotNull { it.recipeId }.toSet())
-        return dishes.map { it.toResponse(canEdit(it, actor), references[it.recipeId]) }
+        val images = photos.findAll(PhotoKind.DISH, dishes.map { it.id }.toSet())
+        return dishes.map { it.toResponse(canEdit(it, actor), references[it.recipeId], images[it.id]) }
     }
 
     fun get(id: UUID, actor: AppUserPrincipal): DishResponse =
-        find(id).let { it.toResponse(canEdit(it, actor), recipes.requireExisting(it.recipeId)) }
+        find(id).let { it.toResponse(canEdit(it, actor), recipes.requireExisting(it.recipeId), photo(it)) }
 
     @Transactional
     fun create(request: DishRequest, actor: AppUserPrincipal): DishResponse {
@@ -52,8 +59,10 @@ class DishService(private val repository: DishRepository, private val recipes: R
         dish.notes = request.notes
         dish.updatedAt = Instant.now()
         dish.recipeId = recipe?.id
-        return dish.toResponse(true, recipe)
+        return dish.toResponse(true, recipe, photo(dish))
     }
+
+    private fun photo(dish: Dish) = photos.find(PhotoKind.DISH, dish.id)
 
     private fun find(id: UUID): Dish = repository.findById(id).orElseThrow { DishNotFoundException() }
 

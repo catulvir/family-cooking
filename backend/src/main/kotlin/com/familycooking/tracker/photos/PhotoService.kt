@@ -54,7 +54,7 @@ class PhotoService(
 
     fun bytes(id: UUID, variant: String, actor: UUID): ByteArray {
         if (variant !in listOf("detail", "thumbnail")) photoMissing()
-        availability.requireReady()
+        availability.requireConfigured()
         val photo = activePhoto(id, actor)
         storage.verifyBucket(photo.bucket)
         val bytes = storage.download(photo.bucket, if (variant == "detail") photo.detailKey else photo.thumbnailKey)

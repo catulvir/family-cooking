@@ -1,3 +1,5 @@
+import type { PhotoSummary } from './photos'
+
 const apiOrigin = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? ''
 
 export interface RecipeLink {
@@ -20,6 +22,7 @@ export interface Dish {
   updatedAt: string
   canEdit: boolean
   recipe?: RecipeLink | null
+  photo?: PhotoSummary | null
 }
 
 export interface DishInput {
