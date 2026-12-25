@@ -1,6 +1,8 @@
 package com.familycooking.tracker.recipes
 
 import com.familycooking.tracker.auth.AppUserPrincipal
+import com.familycooking.tracker.photos.PhotoKind
+import com.familycooking.tracker.photos.PhotoReferenceService
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
@@ -8,7 +10,11 @@ import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 @Service
-class RecipeService(private val repository: RecipeRepository, private val tags: RecipeTagRepository) {
+class RecipeService(
+    private val repository: RecipeRepository,
+    private val tags: RecipeTagRepository,
+    private val photos: PhotoReferenceService,
+) {
     // A single snapshot keeps totals and content consistent across multiple reads.
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     fun list(page: Int, size: Int, actor: AppUserPrincipal, q: String = "", tagIds: List<String> = emptyList(), sort: String = "name_asc"): RecipePage {
@@ -28,7 +34,11 @@ class RecipeService(private val repository: RecipeRepository, private val tags: 
         val total = repository.count(search)
         val rows = repository.page(page, size, search)
         val selectedTags = tags.forRecipes(rows.map { it.id })
-        return RecipePage(rows.map { RecipeSummary(it.id, it.name, it.servings, canEdit(it, actor), selectedTags[it.id].orEmpty()) }, page, size, total, (total + size - 1) / size)
+        val images = photos.findAll(PhotoKind.RECIPE, rows.map { it.id }.toSet())
+        val items = rows.map {
+            RecipeSummary(it.id, it.name, it.servings, canEdit(it, actor), selectedTags[it.id].orEmpty(), images[it.id])
+        }
+        return RecipePage(items, page, size, total, (total + size - 1) / size)
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -57,6 +67,6 @@ class RecipeService(private val repository: RecipeRepository, private val tags: 
     private fun detail(recipe: RecipeRecord, actor: AppUserPrincipal) = RecipeDetail(
         recipe.id, recipe.name, recipe.servings, recipe.notes, repository.ingredients(recipe.id), repository.instructions(recipe.id),
         recipe.createdBy, recipe.createdAt, recipe.updatedAt, recipe.version, canEdit(recipe, actor),
-        tags.forRecipes(listOf(recipe.id))[recipe.id].orEmpty(),
+        tags.forRecipes(listOf(recipe.id))[recipe.id].orEmpty(), photos.find(PhotoKind.RECIPE, recipe.id),
     )
 }

@@ -391,10 +391,13 @@ button.dish-link:hover:not(:disabled) {
 .dish-detail > .eyebrow {
   margin-top: 0.5rem;
 }
-.dish-list > .meal-row {
+.dish-list > .photo-row {
   align-items: center;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.photo-row .tag-labels {
+  grid-column: 2 / -1;
 }
 .photo-frame {
   display: grid;
@@ -428,13 +431,13 @@ button.dish-link:hover:not(:disabled) {
   padding: 1rem;
   text-align: center;
 }
-.meal-photo {
+.photo-editor {
   display: grid;
   justify-items: start;
   gap: 0.75rem;
   width: 100%;
 }
-.meal-photo > * {
+.photo-editor > * {
   max-width: 100%;
   margin: 0;
 }

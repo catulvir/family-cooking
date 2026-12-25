@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { dishesApi, type Dish, type RecipeLink, type CookRequest } from './api/dishes'
 import { ArrowLeft, Pencil, Plus } from 'lucide-react'
 import MealForm from './MealForm'
-import MealPhoto, { MealThumbnail } from './MealPhoto'
+import PhotoEditor, { PhotoThumbnail } from './PhotoEditor'
 import { usePhotoChanges } from './usePhotoChanges'
 
 type JournalView =
@@ -135,11 +135,8 @@ export default function Journal({
           ) : (
             <ul className="dish-list">
               {dishes.map((dish) => (
-                <li key={dish.id} className="meal-row">
-                  <MealThumbnail
-                    photo={photos.photoOf(dish)}
-                    onMissing={() => void photos.refresh(dish.id)}
-                  />
+                <li key={dish.id} className="photo-row">
+                  <PhotoThumbnail photos={photos} parent={dish} />
                   <button className="dish-link" onClick={() => showDetail(dish)}>
                     {dish.name}
                   </button>
@@ -154,18 +151,13 @@ export default function Journal({
         <MealDetail
           dish={view.dish}
           photo={
-            <MealPhoto
+            <PhotoEditor
               key={view.dish.id}
-              mealName={view.dish.name}
-              photo={photos.photoOf(view.dish)}
-              change={photos.changeOf(view.dish.id)}
-              editable={view.dish.canEdit && photos.enabled}
+              photos={photos}
+              parent={view.dish}
+              noun="meal"
+              editable={view.dish.canEdit}
               active={active}
-              onMissing={() => void photos.refresh(view.dish.id)}
-              onSelect={(file) => photos.select(view.dish.id, file)}
-              onCancel={() => photos.cancel(view.dish.id)}
-              onUpload={() => void photos.upload(view.dish)}
-              onRemove={() => photos.remove(view.dish)}
             />
           }
           onOpenRecipe={

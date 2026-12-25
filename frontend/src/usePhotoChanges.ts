@@ -12,8 +12,9 @@ export interface PhotoChange {
   uploadAttempt?: PhotoAttempt
   removeAttempt?: PhotoAttempt
 }
-interface PhotoParent {
+export interface PhotoParent {
   id: string
+  name: string
   photo?: Photo
 }
 
@@ -23,8 +24,9 @@ interface PhotoParent {
  */
 export function usePhotoChanges(basePath: string, needed: boolean) {
   const [changes, setChanges] = useState<Record<string, PhotoChange>>({})
-  // Newer than the photo in any parent loaded or saved earlier, which may arrive late.
-  const [latest, setLatest] = useState<Record<string, Photo>>({})
+  // Results that parents loaded earlier do not know about yet. Photo IDs are never reused, so a
+  // parent holding an ID that is neither the latest nor a superseded one was loaded afterwards.
+  const [latest, setLatest] = useState<Record<string, { photo: Photo; superseded: string[] }>>({})
   const [enabled, setEnabled] = useState(false)
   const running = useRef(new Set<string>())
 
@@ -49,15 +51,24 @@ export function usePhotoChanges(basePath: string, needed: boolean) {
     setChanges((current) => ({ ...current, [id]: { ...current[id], ...next } }))
   const replace = (id: string, next: PhotoChange) =>
     setChanges((current) => ({ ...current, [id]: next }))
-  const setPhoto = (id: string, photo: Photo) =>
-    setLatest((current) => ({ ...current, [id]: photo }))
-  const photoOf = (parent: PhotoParent): Photo =>
-    parent.id in latest ? latest[parent.id] : (parent.photo ?? null)
+  const setPhoto = (id: string, photo: Photo, replaced: string | null) =>
+    setLatest((current) => {
+      const previous = current[id]
+      const superseded = [...(previous?.superseded ?? []), previous?.photo?.id, replaced].filter(
+        (old): old is string => !!old && old !== photo?.id,
+      )
+      return { ...current, [id]: { photo, superseded: [...new Set(superseded)] } }
+    })
+  const photoOf = (parent: PhotoParent): Photo => {
+    const own = parent.photo ?? null
+    const known = latest[parent.id]
+    return !known || (own && !known.superseded.includes(own.id)) ? own : known.photo
+  }
 
-  const refresh = async (id: string) => {
+  const refresh = async (id: string, shown: string | null) => {
     try {
       const photo = await photosApi.current(parentPath(id))
-      setPhoto(id, photo)
+      setPhoto(id, photo, shown)
       return photo
     } catch {
       // Keep showing what is already known.
@@ -79,18 +90,22 @@ export function usePhotoChanges(basePath: string, needed: boolean) {
     patch(id, { [attemptKey]: attempt, busy: kind, error: undefined, notice: undefined })
     try {
       if (kind === 'upload') {
-        setPhoto(id, await photosApi.upload(parentPath(id), file!, attempt))
+        setPhoto(
+          id,
+          await photosApi.upload(parentPath(id), file!, attempt),
+          attempt.expectedPhotoId,
+        )
         replace(id, { notice: 'Photo saved.' })
       } else {
-        setPhoto(id, await photosApi.remove(parentPath(id), attempt))
+        setPhoto(id, await photosApi.remove(parentPath(id), attempt), attempt.expectedPhotoId)
         patch(id, { busy: undefined, removeAttempt: undefined, notice: 'Photo removed.' })
       }
     } catch (reason) {
       const settled = reason instanceof PhotoApiError && reason.settled
       let error = messageFrom(reason)
-      if (!settled) await refresh(id)
+      if (!settled) await refresh(id, attempt.expectedPhotoId)
       else if (reason.status === 409) {
-        const photo = await refresh(id)
+        const photo = await refresh(id, attempt.expectedPhotoId)
         error =
           photo !== undefined && (photo?.id ?? null) !== attempt.expectedPhotoId
             ? 'Someone changed this photo. Check the current one, then try again.'
@@ -122,3 +137,5 @@ export function usePhotoChanges(basePath: string, needed: boolean) {
     remove: (parent: PhotoParent) => run(parent, 'remove'),
   }
 }
+
+export type PhotoChanges = ReturnType<typeof usePhotoChanges>

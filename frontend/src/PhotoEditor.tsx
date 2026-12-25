@@ -1,20 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { ImagePlus, Trash2, Upload, UtensilsCrossed } from 'lucide-react'
-import type { PhotoSummary } from './api/photos'
 import { photoAccept, photoLimits } from './photoFiles'
-import type { PhotoChange } from './usePhotoChanges'
+import type { PhotoChanges, PhotoParent } from './usePhotoChanges'
 import PhotoImage from './PhotoImage'
 
-export function MealThumbnail({
-  photo,
-  onMissing,
-}: {
-  photo: PhotoSummary | null
-  onMissing: () => void
-}) {
-  // Decorative: the meal name is right beside it.
+interface PhotoEditorProps {
+  photos: PhotoChanges
+  parent: PhotoParent
+}
+
+export function PhotoThumbnail({ photos, parent }: PhotoEditorProps) {
+  const photo = photos.photoOf(parent)
+  // Decorative: the name is right beside it.
   return photo ? (
-    <PhotoImage key={photo.id} photo={photo} variant="thumbnail" alt="" onMissing={onMissing} />
+    <PhotoImage
+      key={photo.id}
+      photo={photo}
+      variant="thumbnail"
+      alt=""
+      onMissing={() => void photos.refresh(parent.id, photo.id)}
+    />
   ) : (
     <span className="photo-frame thumbnail" aria-hidden="true">
       <UtensilsCrossed />
@@ -22,30 +27,20 @@ export function MealThumbnail({
   )
 }
 
-export default function MealPhoto({
-  mealName,
-  photo,
-  change,
-  editable,
-  active,
-  onMissing,
-  onSelect,
-  onCancel,
-  onUpload,
-  onRemove,
-}: {
-  mealName: string
-  photo: PhotoSummary | null
-  change: PhotoChange
-  editable: boolean
-  active: boolean
-  onMissing: () => void
-  onSelect: (file: File) => void
-  onCancel: () => void
-  onUpload: () => void
-  onRemove: () => Promise<void>
+/** The photo of a saved meal or recipe, with its own actions. Give it a `key` of the parent ID. */
+export default function PhotoEditor({
+  photos,
+  parent,
+  noun,
+  editable = false,
+  active = true,
+}: PhotoEditorProps & {
+  noun: 'meal' | 'recipe'
+  editable?: boolean
+  active?: boolean
 }) {
-  const { file, busy, error, notice } = change
+  const photo = photos.photoOf(parent)
+  const { file, busy, error, notice } = photos.changeOf(parent.id)
   const [confirming, setConfirming] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const chooseButton = useRef<HTMLButtonElement>(null)
@@ -74,31 +69,31 @@ export default function MealPhoto({
   const choose = () => input.current?.click()
 
   return (
-    <section className="meal-photo" aria-label="Meal photo">
+    <section className="photo-editor" aria-label={noun === 'meal' ? 'Meal photo' : 'Recipe photo'}>
       {photo ? (
         <PhotoImage
           key={photo.id}
           photo={photo}
           variant="detail"
-          alt={`Photo of ${mealName}`}
-          onMissing={onMissing}
+          alt={`Photo of ${parent.name}`}
+          onMissing={() => void photos.refresh(parent.id, photo.id)}
         />
       ) : (
         <p className="photo-empty">
           <UtensilsCrossed aria-hidden="true" /> No photo yet.
         </p>
       )}
-      {editable && (
+      {editable && photos.enabled && (
         <>
           <input
             ref={input}
             type="file"
             hidden
-            aria-label="Choose a meal photo"
+            aria-label={`Choose a ${noun} photo`}
             accept={photoAccept}
             onChange={(event) => {
               const selected = event.target.files?.[0]
-              if (selected) onSelect(selected)
+              if (selected) photos.select(parent.id, selected)
               // Allow choosing the same file again after cancelling.
               event.target.value = ''
             }}
@@ -112,7 +107,7 @@ export default function MealPhoto({
           <output>{notice}</output>
           {stage === 'confirm' ? (
             <section aria-label="Confirm photo removal">
-              <p>Remove this photo from the meal? This cannot be undone.</p>
+              <p>Remove this photo from the {noun}? This cannot be undone.</p>
               <div className="form-actions">
                 <button
                   ref={keepButton}
@@ -128,7 +123,7 @@ export default function MealPhoto({
                   className="secondary"
                   disabled={!!busy}
                   onClick={() => {
-                    void onRemove().then(() => setConfirming(false))
+                    void photos.remove(parent).then(() => setConfirming(false))
                   }}
                   onKeyDown={keepOnEscape}
                 >
@@ -141,7 +136,11 @@ export default function MealPhoto({
               <div className="form-actions">
                 {file ? (
                   <>
-                    <button type="button" disabled={!!busy} onClick={onUpload}>
+                    <button
+                      type="button"
+                      disabled={!!busy}
+                      onClick={() => void photos.upload(parent)}
+                    >
                       <Upload aria-hidden="true" />
                       {busy === 'upload' ? 'Uploading…' : 'Upload photo'}
                     </button>
@@ -152,7 +151,7 @@ export default function MealPhoto({
                       type="button"
                       className="secondary"
                       disabled={!!busy}
-                      onClick={onCancel}
+                      onClick={() => photos.cancel(parent.id)}
                     >
                       Cancel
                     </button>

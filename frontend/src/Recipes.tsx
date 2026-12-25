@@ -7,6 +7,8 @@ import RecipeLibrary from './RecipeLibrary'
 import RecipeDetail from './RecipeDetail'
 import useRecipeTagCatalogue from './useRecipeTagCatalogue'
 import useRecipeDiscovery from './useRecipeDiscovery'
+import PhotoEditor from './PhotoEditor'
+import { usePhotoChanges } from './usePhotoChanges'
 import { messageFrom } from './errors'
 
 type View =
@@ -33,6 +35,10 @@ export default function Recipes({
   }
   const [view, setView] = useState<View>({ kind: 'list' })
   const discovery = useRecipeDiscovery()
+  const photos = usePhotoChanges(
+    '/api/v1/recipes',
+    view.kind === 'detail' && !!view.recipe?.canEdit,
+  )
   const [detailError, setDetailError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -103,6 +109,7 @@ export default function Recipes({
           {view.kind === 'list' && (
             <RecipeLibrary
               discovery={discovery}
+              photos={photos}
               tagState={tagState}
               onNew={() => {
                 tagState.retry()
@@ -118,6 +125,18 @@ export default function Recipes({
             <RecipeDetail
               onRecord={onRecord}
               recipe={view.recipe}
+              photo={
+                view.recipe && (
+                  <PhotoEditor
+                    key={view.recipe.id}
+                    photos={photos}
+                    parent={view.recipe}
+                    noun="recipe"
+                    editable={view.recipe.canEdit}
+                    active={active && !managingTags}
+                  />
+                )
+              }
               error={detailError}
               onBack={back}
               onRetry={() => {

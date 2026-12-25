@@ -254,6 +254,36 @@ class PhotoLifecycleTest : PostgresTestSupport() {
     }
 
     @Test
+    fun `recipe responses carry the current photo independently of recipe text and meals`() {
+        val path = "/api/v1/recipes/$recipe"
+        fun list() = mvc.perform(get("/api/v1/recipes").param("q", "Photo recipe").with(user(AppUserPrincipal.from(other))))
+            .andExpect(status().isOk).andExpect(jsonPath("$.items.length()").value(1))
+        fun save(version: Int) = mvc.perform(put(path).with(user(AppUserPrincipal.from(member))).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(
+                """{"name":"Photo recipe","ingredients":[{"name":"Salt"}],"instructions":[{"text":"Cook"}],"version":$version}""",
+            ))
+        list().andExpect(jsonPath("$.items[0].photo").value(null as Any?))
+        val old = photoId(upload(path = "$path/photo").andExpect(status().isOk))
+        // A photo change neither stales an open text draft nor is undone by saving it.
+        save(0).andExpect(status().isOk).andExpect(jsonPath("$.photo.id").value(old.toString()))
+        val current = photoId(upload(path = "$path/photo", expected = old).andExpect(status().isOk))
+        save(0).andExpect(status().isConflict)
+        storage.verifiedBuckets.clear()
+
+        list().andExpect(jsonPath("$.items[0].photo.id").value(current.toString()))
+            .andExpect(jsonPath("$.items[0].photo.thumbnailHeight").value(20))
+            .andExpect(jsonPath("$.items[0].photo.bucket").doesNotExist())
+        mvc.perform(get(path).with(user(AppUserPrincipal.from(other)))).andExpect(status().isOk)
+            .andExpect(jsonPath("$.photo.id").value(current.toString()))
+            .andExpect(jsonPath("$.version").value(1))
+        mvc.perform(get("/api/v1/dishes/$dish").with(user(AppUserPrincipal.from(member))))
+            .andExpect(jsonPath("$.recipe.id").value(recipe.toString()))
+            .andExpect(jsonPath("$.photo").value(null as Any?))
+        assertTrue(storage.verifiedBuckets.isEmpty())
+        upload(path = "$path/photo", account = other, expected = current).andExpect(status().isForbidden)
+    }
+
+    @Test
     fun `reading an image verifies only the bucket that holds it`() {
         val id = photoId(upload().andExpect(status().isOk))
         storage.verifiedBuckets.clear()

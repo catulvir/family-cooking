@@ -2,9 +2,12 @@ import { Plus } from 'lucide-react'
 import { TagLabels, type CatalogueState } from './RecipeTags'
 import RecipeDiscoveryControls from './RecipeDiscoveryControls'
 import type { RecipeDiscoveryState } from './useRecipeDiscovery'
+import { PhotoThumbnail } from './PhotoEditor'
+import type { PhotoChanges } from './usePhotoChanges'
 
 export default function RecipeLibrary({
   discovery,
+  photos,
   tagState,
   onNew,
   onRetry,
@@ -12,6 +15,7 @@ export default function RecipeLibrary({
   onPageChange,
 }: {
   discovery: RecipeDiscoveryState
+  photos: PhotoChanges
   tagState: CatalogueState
   onNew: () => void
   onRetry: () => void
@@ -60,7 +64,8 @@ export default function RecipeLibrary({
                 </output>
                 <ul className="dish-list">
                   {results.items.map((recipe) => (
-                    <li key={recipe.id}>
+                    <li key={recipe.id} className="photo-row">
+                      <PhotoThumbnail photos={photos} parent={recipe} />
                       <button
                         className="dish-link"
                         data-return={recipe.id}

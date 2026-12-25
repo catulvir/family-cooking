@@ -5,6 +5,7 @@ import { TagLabels } from './RecipeTags'
 
 export default function RecipeDetail({
   recipe,
+  photo,
   error,
   onBack,
   onRetry,
@@ -14,6 +15,7 @@ export default function RecipeDetail({
   titleId = 'recipes-detail-title',
 }: {
   recipe?: Recipe
+  photo?: React.ReactNode
   error: string
   onBack: () => void
   onRetry: () => void
@@ -40,6 +42,7 @@ export default function RecipeDetail({
       )}
       {recipe && (
         <>
+          {photo}
           {recipe.servings !== null && <p>Servings: {recipe.servings}</p>}
           <TagLabels tags={recipe.tags} />
           <div className="recipe-content">
