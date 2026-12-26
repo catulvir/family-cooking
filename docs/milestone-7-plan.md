@@ -14,7 +14,7 @@ Proposed first-release limits:
 - Add meal/recipe photos from their saved detail views. Creation first saves the meal or recipe, then offers Add photo. Photo saving is an explicit, separate action from editing text, avoiding ambiguous partial saves.
 - Meal photos depict that cooking event. Recipe photos belong to the reusable recipe. Linking or recording a recipe does not copy photos, and meals without photos retain a placeholder rather than silently inheriting a changing recipe image.
 - Profile contains an optional display name and avatar. Email remains the login identifier and is read-only here; roles, account status, and password flows remain separate.
-- Initial uploads accept JPEG, PNG, and still HEIC/HEIF, at most 5 MiB (5,242,880 bytes) and 24 megapixels. HEIC support was added to 7.2 at the user's request: convert to JPEG on backend submission. Explain the limits before selection. Animated images/HEIF sequences, SVG, video, AVIF, original-file downloads, and a crop editor are outside this milestone.
+- Initial uploads accept JPEG, PNG, and still HEIC/HEIF, at most 5 MiB (5,242,880 bytes) and 24 megapixels. HEIC support was added to 7.2 at the user's request: convert to JPEG on backend submission. Explain the limits before selection. Since 2026-12-26 the browser first shrinks larger photos to 2048 pixels on the longest side where it can open them, so these limits mostly apply to files it cannot open. Animated images/HEIF sequences, SVG, video, AVIF, original-file downloads, and a crop editor are outside this milestone.
 - Preserve in-memory drafts across view changes. Reload recovery, public profile pages, public sharing, favourites, reviews, and account deletion remain outside scope.
 
 ## Permission and privacy contract

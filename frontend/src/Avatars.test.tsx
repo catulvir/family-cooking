@@ -165,10 +165,11 @@ const openProfile = async () => {
   click('Profile')
   return screen.findByLabelText('Display name (optional)')
 }
-const choose = async () =>
-  fireEvent.change(await screen.findByLabelText('Choose a profile photo'), {
-    target: { files: [new File(['image'], 'me.jpg', { type: 'image/jpeg' })] },
-  })
+const choose = async () => {
+  const input = await screen.findByLabelText('Choose a profile photo')
+  const file = new File(['image'], 'me.jpg', { type: 'image/jpeg' })
+  await act(async () => void fireEvent.change(input, { target: { files: [file] } }))
+}
 const accountButton = () => screen.getByRole('button', { name: 'Account' })
 
 it('uploads and removes an avatar and refreshes the account button and own meals at once', async () => {

@@ -102,7 +102,7 @@ export default function PhotoEditor({
             accept={photoAccept}
             onChange={(event) => {
               const selected = event.target.files?.[0]
-              if (selected) photos.select(parent.id, selected)
+              if (selected) void photos.select(parent.id, selected)
               // Allow choosing the same file again after cancelling.
               event.target.value = ''
             }}

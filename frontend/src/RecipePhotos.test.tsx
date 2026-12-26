@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
 import type { PhotoSummary } from './api/photos'
@@ -146,10 +146,11 @@ const openRecipe = async () => {
   click('Family soup')
   await screen.findByRole('heading', { name: 'Ingredients' })
 }
-const choose = async (name = 'soup.jpg') =>
-  fireEvent.change(await screen.findByLabelText('Choose a recipe photo'), {
-    target: { files: [new File(['image'], name, { type: 'image/jpeg' })] },
-  })
+const choose = async (name = 'soup.jpg') => {
+  const input = await screen.findByLabelText('Choose a recipe photo')
+  const file = new File(['image'], name, { type: 'image/jpeg' })
+  await act(async () => void fireEvent.change(input, { target: { files: [file] } }))
+}
 const thumbnails = (container: HTMLElement) =>
   waitFor(() => {
     const found = container.querySelectorAll('.photo-row .thumbnail img')
