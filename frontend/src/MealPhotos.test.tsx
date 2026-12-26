@@ -43,6 +43,8 @@ let requests: string[]
 let photosEnabled: boolean
 let failMutation: Failure | undefined
 let beforeMutation: (() => Promise<void> | void) | undefined
+let replays: Map<string, PhotoSummary | null>
+let currentPhotoFails: boolean
 let imageFailures: number[]
 let blobUrls: Set<string>
 
@@ -69,6 +71,7 @@ async function mutate(dish: Dish, init: RequestInit) {
   await beforeMutation?.()
   if (failMutation === 'network') throw new TypeError('Failed to fetch')
   if (failMutation) return json(failMutation.body, failMutation.status)
+  if (replays.has(details.operationId)) return json({ photo: replays.get(details.operationId) })
   if (details.expectedPhotoId !== (dish.photo?.id ?? null)) return json(conflict, 409)
   dish.photo = form ? summary(`photo-${mutations.length}`) : null
   return json({ photo: dish.photo })
@@ -81,6 +84,8 @@ beforeEach(() => {
   photosEnabled = true
   failMutation = undefined
   beforeMutation = undefined
+  replays = new Map()
+  currentPhotoFails = false
   imageFailures = []
   blobUrls = new Set()
   let urls = 0
@@ -118,7 +123,11 @@ beforeEach(() => {
       }
       const [, id, photo] = /^\/api\/v1\/dishes\/([^/]+)(\/photo)?$/.exec(path) ?? []
       const dish = records.find((entry) => entry.id === id)
-      if (dish && photo) return init.method ? mutate(dish, init) : json({ photo: dish.photo })
+      if (dish && photo && init.method) return mutate(dish, init)
+      if (dish && photo) {
+        if (currentPhotoFails) throw new TypeError('Failed to fetch')
+        return json({ photo: dish.photo })
+      }
       if (dish && init.method === 'PUT') {
         Object.assign(dish, JSON.parse(init.body as string))
         return json(dish)
@@ -268,6 +277,59 @@ describe('meal photos', () => {
     expect(mutations.at(-1)).toMatchObject({ method: 'DELETE', expectedPhotoId: 'photo-newer' })
     expect(screen.getByText('No photo yet.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add photo' })).toHaveFocus()
+  })
+
+  describe('when the response to a removal is lost', () => {
+    const removeWithLostResponse = async (photoAfterwards: PhotoSummary | null) => {
+      records[0].photo = summary('photo-a')
+      failMutation = 'network'
+      beforeMutation = () => {
+        records[0].photo = photoAfterwards
+      }
+      render(<App />)
+      await openMeal()
+      fireEvent.click(await screen.findByRole('button', { name: 'Remove photo' }))
+      click('Yes, remove photo')
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Yes, remove photo' })).not.toBeInTheDocument(),
+      )
+      replays.set(mutations[0].operationId, null)
+      failMutation = undefined
+      beforeMutation = undefined
+    }
+
+    it('reports the removal once the photo is known to be gone', async () => {
+      await removeWithLostResponse(null)
+      expect(screen.getByText('Photo removed.')).toBeInTheDocument()
+      expect(screen.getByText('No photo yet.')).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    it('treats removing a photo added since then as a new removal', async () => {
+      await removeWithLostResponse(summary('photo-newer'))
+      expect(screen.getByRole('alert')).toHaveTextContent('Someone changed this photo')
+      expect(await screen.findByRole('img', { name: 'Photo of Pumpkin soup' })).toBeInTheDocument()
+
+      click('Remove photo')
+      click('Yes, remove photo')
+      expect(await screen.findByText('Photo removed.')).toBeInTheDocument()
+      expect(mutations[1].operationId).not.toBe(mutations[0].operationId)
+      expect(mutations[1].expectedPhotoId).toBe('photo-newer')
+      expect(records[0].photo).toBeNull()
+    })
+
+    it('shows a photo added since then after repeating the removal', async () => {
+      currentPhotoFails = true
+      await removeWithLostResponse(summary('photo-newer'))
+      expect(screen.getByRole('alert')).toHaveTextContent('Could not reach the server')
+      currentPhotoFails = false
+
+      click('Remove photo')
+      click('Yes, remove photo')
+      await waitFor(() => expect(imageRequests().at(-1)).toContain('photo-newer/detail'))
+      expect(mutations[1].operationId).toBe(mutations[0].operationId)
+      expect(await screen.findByRole('img', { name: 'Photo of Pumpkin soup' })).toBeInTheDocument()
+    })
   })
 
   it('preserves the selection and text draft across navigation without mixing meals', async () => {

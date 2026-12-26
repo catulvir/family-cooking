@@ -4,7 +4,8 @@ import { ArrowLeft, Pencil, Plus } from 'lucide-react'
 import MealForm from './MealForm'
 import Creator from './Creator'
 import PhotoEditor, { PhotoThumbnail } from './PhotoEditor'
-import { dishPhotoPath, usePhotoChanges } from './usePhotoChanges'
+import { dishPhotoPath } from './api/photos'
+import { usePhotoChanges } from './usePhotoChanges'
 
 type JournalView =
   | { kind: 'list' }

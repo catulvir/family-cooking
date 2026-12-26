@@ -7,10 +7,9 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-/** What members may see about each other. Deliberately excludes email, role, and status. */
+/** Deliberately excludes email, role, and status. */
 data class MemberSummary(val id: UUID, val displayName: String?, val avatar: PhotoSummary?)
 
-/** Shared identity for other modules' responses. Uses at most two queries for any number of members. */
 @Service
 @Transactional(readOnly = true)
 class MemberReferenceService(private val repository: MemberReferenceRepository, private val photos: PhotoReferenceService) {

@@ -24,7 +24,6 @@ class RecipeTagRepository(private val jdbc: JdbcTemplate) {
         jdbc.update("INSERT INTO recipe_tags (id, tag_group, name) VALUES (?, ?, ?)", tag.id, tag.group.name, tag.name)
         return tag
     }
-    /** Null when the tag does not exist. */
     fun rename(id: UUID, name: String): RecipeTag? {
         jdbc.update("UPDATE recipe_tags SET name = ? WHERE id = ?", name, id)
         return find(id)

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ImagePlus, Trash2, Upload, UtensilsCrossed } from 'lucide-react'
 import { photoAccept, photoLimits } from './photoFiles'
-import type { PhotoChanges, PhotoParent } from './usePhotoChanges'
+import type { PhotoChanges } from './usePhotoChanges'
+import type { PhotoParent } from './useLatestPhotos'
 import PhotoImage from './PhotoImage'
 import Avatar from './Avatar'
 
@@ -18,7 +19,6 @@ interface PhotoEditorProps {
 
 export function PhotoThumbnail({ photos, parent }: PhotoEditorProps) {
   const photo = photos.photoOf(parent)
-  // Decorative: the name is right beside it.
   return photo ? (
     <PhotoImage
       key={photo.id}
@@ -34,7 +34,7 @@ export function PhotoThumbnail({ photos, parent }: PhotoEditorProps) {
   )
 }
 
-/** The photo of a saved meal, recipe, or profile, with its own actions. Give it a `key` of the parent ID. */
+/** Give it a `key` of the parent ID. */
 export default function PhotoEditor({
   photos,
   parent,
@@ -200,7 +200,6 @@ export default function PhotoEditor({
   )
 }
 
-/** Local only: nothing is sent until the member chooses Upload. */
 function SelectedPhoto({ file }: { file: File }) {
   const [unsupported, setUnsupported] = useState(false)
   const image = useRef<HTMLImageElement>(null)

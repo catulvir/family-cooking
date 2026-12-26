@@ -69,8 +69,7 @@ class RecipeRepository(private val jdbc: JdbcTemplate) {
         replaceContent(id, input)
     }
 
-    /** False when the recipe is no longer at [version]; nothing is changed then. */
-    fun update(id: UUID, input: RecipeInput, version: Long): Boolean {
+    fun updateIfVersionMatches(id: UUID, input: RecipeInput, version: Long): Boolean {
         // The conditional write locks the aggregate before replacing any children. A second
         // writer must recheck the version after the first commits, including child-only edits.
         val changed = jdbc.update("UPDATE recipes SET name = ?, servings = ?, notes = ?, updated_at = ?, version = version + 1 WHERE id = ? AND version = ?",

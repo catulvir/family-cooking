@@ -707,7 +707,6 @@ button.dish-link:hover:not(:disabled) {
     align-items: flex-start;
     flex-direction: column;
   }
-  /* The date goes below the name, which needs the width. */
   .dish-list > .photo-row {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;

@@ -56,6 +56,10 @@ Measured with a 512 MB memory limit, on this machine rather than on Render:
 
 The app was never stopped for memory, but HEIC conversion leaves little room under 512 MB. When six large uploads arrived together, one succeeded and five were asked to try again. When 24 thumbnails were requested at once, 14 were refused; the app itself loads three at a time and retries.
 
+## Review follow-up
+
+After the review on 2026-12-26, a lost response to a photo removal can no longer hide a photo that someone added in the meantime. Three new tests failed before the fix. `usePhotoChanges.ts` now covers only selections and requests; `useLatestPhotos.ts` decides which photo to show, and `usePhotosEnabled.ts` checks the feature switch. The full frontend suite, now **173 tests**, passed, along with lint, format check, TypeScript, and production build. The change has not been checked in a browser.
+
 ## Hosted check outstanding
 
 Earlier on 2026-12-25, the avatar API passed against live Render and Supabase with small JPEG and HEIC files. The finished screens, meal and recipe photos, and phone-sized HEIC files have not been checked there. After deploying this branch:

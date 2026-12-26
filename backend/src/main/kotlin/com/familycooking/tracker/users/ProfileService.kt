@@ -17,7 +17,7 @@ class ProfileService(private val repository: ProfileRepository, private val phot
     @Transactional
     fun update(userId: UUID, input: ProfileInput): ProfileResponse {
         // Validation has already required a version.
-        if (!repository.update(userId, input.displayName, input.version!!)) throw ProfileConflictException()
+        if (!repository.updateIfVersionMatches(userId, input.displayName, input.version!!)) throw ProfileConflictException()
         return get(userId)
     }
 }

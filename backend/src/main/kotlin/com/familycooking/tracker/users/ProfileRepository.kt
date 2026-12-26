@@ -14,8 +14,7 @@ class ProfileRepository(private val jdbc: JdbcTemplate) {
         id,
     ).singleOrNull()
 
-    /** False when the profile is no longer at [version]. */
-    fun update(id: UUID, displayName: String?, version: Long): Boolean = jdbc.update(
+    fun updateIfVersionMatches(id: UUID, displayName: String?, version: Long): Boolean = jdbc.update(
         """UPDATE app_users SET display_name = ?, profile_version = profile_version + 1, updated_at = CURRENT_TIMESTAMP
            WHERE id = ? AND profile_version = ?""",
         displayName, id, version,

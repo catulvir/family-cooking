@@ -6,7 +6,6 @@ import java.util.UUID
 
 @Repository
 class PhotoAccessRepository(private val jdbc: JdbcTemplate) {
-    /** The role of an account that may use the app, or null. A lock holds it unchanged for the transaction. */
     fun activeRole(actor: UUID, lock: Boolean): String? = jdbc.query(
         """SELECT role FROM app_users WHERE id = ? AND status = 'ACTIVE'
            AND must_change_password = false AND password_hash IS NOT NULL ${if (lock) "FOR SHARE" else ""}""",

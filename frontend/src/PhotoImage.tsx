@@ -8,11 +8,11 @@ interface PhotoImageProps {
   variant: PhotoVariant
   alt: string
   onMissing?: () => void
-  /** Shown instead of a thumbnail while it loads or when it cannot be loaded. */
+  /** Thumbnails only; also shown while loading. */
   fallback?: React.ReactNode
 }
 
-/** A private photo, fetched with the session. Give it a `key` of the photo ID. */
+/** Give it a `key` of the photo ID. */
 export default function PhotoImage(props: PhotoImageProps) {
   const [attempt, setAttempt] = useState(0)
   return (

@@ -6,7 +6,6 @@ const retryDelays = [1000, 3000]
 const waiting: (() => void)[] = []
 let running = 0
 
-/** Fetches private image bytes, bounding concurrency and retrying a busy server. */
 export async function loadPhoto(id: string, variant: PhotoVariant, signal: AbortSignal) {
   for (let attempt = 0; ; attempt++) {
     await acquire(signal)

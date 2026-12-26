@@ -1,6 +1,6 @@
 package com.familycooking.tracker.photos
 
-/** What went wrong. The names are the API's error codes; PhotoExceptionHandler chooses the HTTP status. */
+/** The names are the API's error codes. */
 enum class PhotoProblem { INVALID_PHOTO, UNSUPPORTED_PHOTO, PHOTO_TOO_LARGE, PHOTO_CONFLICT, PHOTO_NOT_FOUND, PHOTO_UNAVAILABLE }
 
 class PhotoException(val problem: PhotoProblem, message: String) : RuntimeException(message)

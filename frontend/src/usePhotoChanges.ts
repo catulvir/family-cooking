@@ -1,112 +1,77 @@
-import { useEffect, useRef, useState } from 'react'
-import { photosApi, PhotoApiError, type PhotoAttempt, type PhotoSummary } from './api/photos'
+import { useRef, useState } from 'react'
+import { photosApi, PhotoApiError, type PhotoAttempt } from './api/photos'
 import { preparePhoto } from './photoFiles'
 import { messageFrom } from './errors'
+import { useLatestPhotos, type PhotoParent } from './useLatestPhotos'
+import { usePhotosEnabled } from './usePhotosEnabled'
 
-type Photo = PhotoSummary | null
-export interface PhotoChange {
+type ChangeKind = 'upload' | 'remove'
+interface PhotoChange {
   file?: File
-  busy?: 'upload' | 'remove'
+  busy?: ChangeKind
   error?: string
   notice?: string
   uploadAttempt?: PhotoAttempt
   removeAttempt?: PhotoAttempt
 }
-export interface PhotoParent {
-  id: string
-  name: string
-  photo?: Photo
-}
 
-/**
- * Photo selections, running requests, and results for the parents of one view. It lives above
- * the detail screen so that navigation keeps a pending selection. `photoPath` gives the API path of a parent's photo.
- */
+const removed: PhotoChange = { notice: 'Photo removed.' }
+const changedElsewhere = 'Someone changed this photo. Check the current one, then try again.'
+
+/** Use it above the detail screen, so that navigation keeps a pending selection. */
 export function usePhotoChanges(photoPath: (parentId: string) => string, needed: boolean) {
+  const enabled = usePhotosEnabled(needed)
+  const { photoOf, record, refresh } = useLatestPhotos(photoPath)
   const [changes, setChanges] = useState<Record<string, PhotoChange>>({})
-  // Results that parents loaded earlier do not know about yet. Photo IDs are never reused, so a
-  // parent holding an ID that is neither the latest nor a superseded one was loaded afterwards.
-  const [latest, setLatest] = useState<Record<string, { photo: Photo; superseded: string[] }>>({})
-  const [enabled, setEnabled] = useState(false)
   const running = useRef(new Set<string>())
-
-  useEffect(() => {
-    if (!needed) return
-    let cancelled = false
-    photosApi
-      .status()
-      .then((status) => status.enabled)
-      // Offer the actions if the check itself fails; they report their own errors.
-      .catch(() => true)
-      .then((next) => {
-        if (!cancelled) setEnabled(next)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [needed])
 
   const patch = (id: string, next: PhotoChange) =>
     setChanges((current) => ({ ...current, [id]: { ...current[id], ...next } }))
   const replace = (id: string, next: PhotoChange) =>
     setChanges((current) => ({ ...current, [id]: next }))
-  const setPhoto = (id: string, photo: Photo, replaced: string | null) =>
-    setLatest((current) => {
-      const previous = current[id]
-      const superseded = [...(previous?.superseded ?? []), previous?.photo?.id, replaced].filter(
-        (old): old is string => !!old && old !== photo?.id,
-      )
-      return { ...current, [id]: { photo, superseded: [...new Set(superseded)] } }
-    })
-  const photoOf = (parent: PhotoParent): Photo => {
-    const own = parent.photo ?? null
-    const known = latest[parent.id]
-    return !known || (own && !known.superseded.includes(own.id)) ? own : known.photo
+
+  const failedChange = async (
+    id: string,
+    kind: ChangeKind,
+    attempt: PhotoAttempt,
+    reason: unknown,
+  ): Promise<PhotoChange> => {
+    const error = messageFrom(reason)
+    const settled = reason instanceof PhotoApiError && reason.settled
+    if (settled && reason.status !== 409) return { error }
+
+    const current = await refresh(id, attempt.expectedPhotoId)
+    const changed = current !== undefined && (current?.id ?? null) !== attempt.expectedPhotoId
+    if (settled)
+      return { error: changed ? changedElsewhere : 'This change did not finish. Please try again.' }
+    // Repeating a removal that already took effect would not touch the photo shown now.
+    if (kind === 'remove' && changed) return current ? { error: changedElsewhere } : removed
+    return { error, [`${kind}Attempt`]: attempt }
   }
 
-  const refresh = async (id: string, shown: string | null) => {
-    try {
-      const photo = await photosApi.current(photoPath(id))
-      setPhoto(id, photo, shown)
-      return photo
-    } catch {
-      // Keep showing what is already known.
-      return undefined
-    }
-  }
-
-  const run = async (parent: PhotoParent, kind: 'upload' | 'remove') => {
+  const run = async (parent: PhotoParent, kind: ChangeKind) => {
     const { id } = parent
     const change = changes[id]
     const file = change?.file
     if (running.current.has(id) || (kind === 'upload' && !file)) return
     running.current.add(id)
-    const attemptKey = `${kind}Attempt` as const
-    const attempt = change?.[attemptKey] ?? {
+    const previousAttempt = change?.[`${kind}Attempt`]
+    const attempt = previousAttempt ?? {
       operationId: crypto.randomUUID(),
       expectedPhotoId: photoOf(parent)?.id ?? null,
     }
-    patch(id, { [attemptKey]: attempt, busy: kind, error: undefined, notice: undefined })
+    replace(id, { file, busy: kind })
     try {
-      if (kind === 'upload') {
-        setPhoto(id, await photosApi.upload(photoPath(id), file!, attempt), attempt.expectedPhotoId)
-        replace(id, { notice: 'Photo saved.' })
-      } else {
-        setPhoto(id, await photosApi.remove(photoPath(id), attempt), attempt.expectedPhotoId)
-        patch(id, { busy: undefined, removeAttempt: undefined, notice: 'Photo removed.' })
-      }
+      const photo =
+        kind === 'upload'
+          ? await photosApi.upload(photoPath(id), file!, attempt)
+          : await photosApi.remove(photoPath(id), attempt)
+      // A repeated operation returns its original result, which may be out of date by now.
+      const current = previousAttempt && (await refresh(id, attempt.expectedPhotoId))
+      if (current === undefined) record(id, photo, attempt.expectedPhotoId)
+      replace(id, kind === 'upload' ? { notice: 'Photo saved.' } : removed)
     } catch (reason) {
-      const settled = reason instanceof PhotoApiError && reason.settled
-      let error = messageFrom(reason)
-      if (!settled) await refresh(id, attempt.expectedPhotoId)
-      else if (reason.status === 409) {
-        const photo = await refresh(id, attempt.expectedPhotoId)
-        error =
-          photo !== undefined && (photo?.id ?? null) !== attempt.expectedPhotoId
-            ? 'Someone changed this photo. Check the current one, then try again.'
-            : 'This change did not finish. Please try again.'
-      }
-      patch(id, { busy: undefined, error, [attemptKey]: settled ? undefined : attempt })
+      replace(id, { file, ...(await failedChange(id, kind, attempt, reason)) })
     } finally {
       running.current.delete(id)
     }
@@ -132,9 +97,5 @@ export function usePhotoChanges(photoPath: (parentId: string) => string, needed:
     remove: (parent: PhotoParent) => run(parent, 'remove'),
   }
 }
-
-export const dishPhotoPath = (id: string) => `/api/v1/dishes/${id}/photo`
-export const recipePhotoPath = (id: string) => `/api/v1/recipes/${id}/photo`
-export const avatarPath = () => '/api/v1/profile/avatar'
 
 export type PhotoChanges = ReturnType<typeof usePhotoChanges>

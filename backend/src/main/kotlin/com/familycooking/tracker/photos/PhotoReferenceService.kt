@@ -4,7 +4,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
-/** Photo metadata for other modules' responses. Database only: never contacts Storage. */
+/** Database only: never contacts Storage. */
 @Service
 @Transactional(readOnly = true)
 class PhotoReferenceService(private val repository: PhotoRepository, private val properties: PhotoProperties) {

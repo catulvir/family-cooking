@@ -4,7 +4,6 @@ import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import java.util.UUID
 
-/** Who may see or change a photo. */
 @Service
 class PhotoAccess(private val repository: PhotoAccessRepository) {
     fun check(actor: UUID, parent: PhotoParent, edit: Boolean, lock: Boolean = false) {

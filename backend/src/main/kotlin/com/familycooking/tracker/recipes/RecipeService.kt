@@ -59,7 +59,7 @@ class RecipeService(
         if (!canEdit(recipe, actor)) throw AccessDeniedException("You cannot edit this recipe")
         val version = input.version ?: throw RecipeRequestException("The recipe version is required when editing.")
         requireExistingTags(input.tagIds)
-        if (!repository.update(id, input, version)) throw RecipeConflictException()
+        if (!repository.updateIfVersionMatches(id, input, version)) throw RecipeConflictException()
         return detail(find(id), actor)
     }
 

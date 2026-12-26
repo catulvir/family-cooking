@@ -32,7 +32,6 @@ class PhotoRepository(private val jdbc: JdbcTemplate) {
         "SELECT * FROM photos WHERE slot_id = ? AND state = 'ACTIVE'", { row, _ -> photo(row) }, slot,
     ).singleOrNull()
 
-    /** Active photos for many parents in one query, for list responses. */
     fun currentForAll(kind: PhotoKind, parents: Set<UUID>): Map<UUID, PhotoRecord> {
         if (parents.isEmpty()) return emptyMap()
         return jdbc.query(

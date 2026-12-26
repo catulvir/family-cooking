@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
-/** Controllers speak HTTP, services decide, repositories and Storage adapters persist. */
 @AnalyzeClasses(packages = ["com.familycooking.tracker"], importOptions = [ImportOption.DoNotIncludeTests::class])
 class LayerTest {
     private companion object {

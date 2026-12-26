@@ -12,7 +12,6 @@ enum class PhotoKind(val column: String, val table: String) {
 
 data class PhotoParent(val kind: PhotoKind, val id: UUID)
 
-/** An image sent by a member, independent of how it arrived. */
 class PhotoUpload(val contentType: String?, val size: Long, val open: () -> InputStream)
 
 data class PhotoDerivative(val bytes: ByteArray, val width: Int, val height: Int)

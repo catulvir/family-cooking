@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import ProfileForm from './ProfileForm'
 import PhotoEditor from './PhotoEditor'
-import type { PhotoChanges, PhotoParent } from './usePhotoChanges'
+import type { PhotoChanges } from './usePhotoChanges'
+import type { PhotoParent } from './useLatestPhotos'
 import { profileApi, type ProfileData } from './api/profile'
 import { messageFrom } from './errors'
 
@@ -45,7 +46,6 @@ export default function Profile({
       <h2 id="profile-title">Profile</h2>
       {profile ? (
         <>
-          {/* Outside the form: photo changes never touch the name draft. */}
           <PhotoEditor photos={photos} parent={self} noun="profile" editable active={active} />
           <ProfileForm initialProfile={profile} active={active} onChanged={onChanged} />
         </>

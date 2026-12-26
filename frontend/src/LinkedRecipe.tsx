@@ -3,7 +3,8 @@ import { recipesApi, type Recipe } from './api/recipes'
 import type { RecipeLink } from './api/dishes'
 import RecipeDetail from './RecipeDetail'
 import PhotoEditor from './PhotoEditor'
-import { recipePhotoPath, usePhotoChanges } from './usePhotoChanges'
+import { recipePhotoPath } from './api/photos'
+import { usePhotoChanges } from './usePhotoChanges'
 import { messageFrom } from './errors'
 
 // A separate read view lets meals open current recipe content without replacing

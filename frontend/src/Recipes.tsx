@@ -8,7 +8,8 @@ import RecipeDetail from './RecipeDetail'
 import useRecipeTagCatalogue from './useRecipeTagCatalogue'
 import useRecipeDiscovery from './useRecipeDiscovery'
 import PhotoEditor from './PhotoEditor'
-import { recipePhotoPath, usePhotoChanges } from './usePhotoChanges'
+import { recipePhotoPath } from './api/photos'
+import { usePhotoChanges } from './usePhotoChanges'
 import { messageFrom } from './errors'
 
 type View =
