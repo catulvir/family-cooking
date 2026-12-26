@@ -60,12 +60,20 @@ The app was never stopped for memory, but HEIC conversion leaves little room und
 
 After the review on 2026-12-26, a lost response to a photo removal can no longer hide a photo that someone added in the meantime. Three new tests failed before the fix. `usePhotoChanges.ts` now covers only selections and requests; `useLatestPhotos.ts` decides which photo to show, and `usePhotosEnabled.ts` checks the feature switch. The full frontend suite, now **173 tests**, passed, along with lint, format check, TypeScript, and production build. The change has not been checked in a browser.
 
+## Full-size phone photos
+
+After deployment, a 24-megapixel iPhone photo (4284 × 5712, about 3 MB) was refused on the phone as larger than 5 MB. iOS probably converted it from HEIC to a larger JPEG; this was not confirmed. The server would have refused it too: it is 24.47 megapixels.
+
+`shrinkPhoto.ts` now makes a JPEG of at most 2048 pixels on the longest side when a photo is chosen. The server keeps at most 1600, so its limits are unchanged. Small photos are sent as they are. A browser that cannot open the file, such as Chrome with HEIC, sends the original, and the server limits still apply.
+
+Two new tests failed before the change. The full frontend suite, now **176 tests**, passed, along with lint, format check, TypeScript, and production build. In desktop Chrome, with a simulated API, an 8.8 MB photo of 4284 × 5712 became 1.2 MB in about 0.6 s. A 48-megapixel photo, a photo with EXIF rotation, and a transparent PNG also came out correctly. Safari and a real iPhone have not been tested.
+
 ## Hosted check outstanding
 
 Earlier on 2026-12-25, the avatar API passed against live Render and Supabase with small JPEG and HEIC files. The finished screens, meal and recipe photos, and phone-sized HEIC files have not been checked there. After deploying this branch:
 
 1. Rebuild the backend and frontend. Milestone 7 needs no new settings beyond the [Storage setup runbook](photo-storage-setup.md).
-2. Add, replace, and remove one meal photo, one recipe photo, and one avatar. Include a HEIC straight from a phone.
+2. Add, replace, and remove one meal photo, one recipe photo, and one avatar. Include a 24-megapixel photo straight from an iPhone.
 3. Reload, then check the photos from a second account.
 4. Check Render's events for an out-of-memory restart after the HEIC upload.
 

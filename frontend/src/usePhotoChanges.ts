@@ -8,7 +8,7 @@ import { usePhotosEnabled } from './usePhotosEnabled'
 type ChangeKind = 'upload' | 'remove'
 interface PhotoChange {
   file?: File
-  busy?: ChangeKind
+  busy?: ChangeKind | 'prepare'
   error?: string
   notice?: string
   uploadAttempt?: PhotoAttempt
@@ -82,12 +82,16 @@ export function usePhotoChanges(photoPath: (parentId: string) => string, needed:
     photoOf,
     refresh,
     changeOf: (id: string): PhotoChange => changes[id] ?? {},
-    select: (id: string, file: File) => {
+    select: async (id: string, file: File) => {
       if (running.current.has(id)) return
+      running.current.add(id)
+      patch(id, { busy: 'prepare', error: undefined, notice: 'Preparing photo…' })
       try {
-        replace(id, { file: preparePhoto(file) })
+        replace(id, { file: await preparePhoto(file) })
       } catch (reason) {
-        patch(id, { error: messageFrom(reason), notice: undefined })
+        patch(id, { busy: undefined, error: messageFrom(reason), notice: undefined })
+      } finally {
+        running.current.delete(id)
       }
     },
     cancel: (id: string) => {

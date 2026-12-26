@@ -1,3 +1,5 @@
+import { shrinkPhoto } from './shrinkPhoto'
+
 const maxBytes = 5 * 1024 * 1024
 const typesByExtension: Record<string, string> = {
   jpg: 'image/jpeg',
@@ -12,10 +14,10 @@ export const photoAccept = [
   ...types,
   ...Object.keys(typesByExtension).map((extension) => `.${extension}`),
 ].join(',')
-export const photoLimits = 'JPEG, PNG, or HEIC, up to 5 MB and 24 megapixels.'
+export const photoLimits = 'JPEG, PNG, or HEIC. Large photos are made smaller automatically.'
 
 /** Early feedback only: the server decides from the decoded content. */
-export function preparePhoto(file: File): File {
+export async function preparePhoto(file: File): Promise<File> {
   // Several browsers leave the type of HEIC files empty, but the API requires one.
   const extension = file.name.split('.').at(-1)?.toLowerCase() ?? ''
   const type = types.has(file.type)
@@ -24,6 +26,11 @@ export function preparePhoto(file: File): File {
       ? undefined
       : typesByExtension[extension]
   if (!type) throw new Error('Choose a JPEG, PNG, or HEIC photo.')
-  if (file.size > maxBytes) throw new Error('This photo is larger than 5 MB. Choose a smaller one.')
-  return file.type === type ? file : new File([file], file.name, { type })
+  const typed = file.type === type ? file : new File([file], file.name, { type })
+  const photo = await shrinkPhoto(typed, maxBytes)
+  if (photo.size > maxBytes)
+    throw new Error(
+      'This photo is larger than 5 MB and this browser cannot make it smaller. Choose a smaller one.',
+    )
+  return photo
 }

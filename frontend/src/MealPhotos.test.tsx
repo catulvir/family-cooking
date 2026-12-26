@@ -137,16 +137,35 @@ beforeEach(() => {
   )
 })
 afterEach(() => {
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(HTMLImageElement.prototype, 'decode')
   vi.unstubAllGlobals()
 })
 
 const openMeal = async (name = 'Pumpkin soup') =>
   fireEvent.click(await screen.findByRole('button', { name }))
 const photoSection = () => screen.getByRole('region', { name: 'Meal photo' })
-const choose = async (file = new File(['image'], 'dinner.jpg', { type: 'image/jpeg' })) =>
-  fireEvent.change(await screen.findByLabelText('Choose a meal photo'), {
-    target: { files: [file] },
-  })
+const choose = async (file = new File(['image'], 'dinner.jpg', { type: 'image/jpeg' })) => {
+  const input = await screen.findByLabelText('Choose a meal photo')
+  await act(async () => void fireEvent.change(input, { target: { files: [file] } }))
+}
+/** jsdom cannot decode or draw images, so this stands in for the browser's own support. */
+function browserDecodes(width: number, height: number, decoded: Promise<void> = Promise.resolve()) {
+  const drawn = { width: 0, height: 0 }
+  const image = HTMLImageElement.prototype
+  Object.defineProperty(image, 'decode', { configurable: true, value: () => decoded })
+  vi.spyOn(image, 'naturalWidth', 'get').mockReturnValue(width)
+  vi.spyOn(image, 'naturalHeight', 'get').mockReturnValue(height)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    fillRect: () => {},
+    drawImage: (_: unknown, _x: number, _y: number, w: number, h: number) =>
+      Object.assign(drawn, { width: w, height: h }),
+  } as never)
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done, type) =>
+    done(new Blob(['smaller'], { type })),
+  )
+  return drawn
+}
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 const imageRequests = () =>
   requests.filter((entry) => /photos\/.*\/(detail|thumbnail)$/.test(entry))
@@ -401,6 +420,43 @@ describe('meal photos', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('larger than 5 MB')
     expect(screen.getByText(/dinner\.jpg/)).toBeInTheDocument()
     expect(mutations).toEqual([])
+  })
+
+  it('makes a full-size phone photo smaller before uploading it', async () => {
+    const drawn = browserDecodes(4284, 5712)
+    render(<App />)
+    await openMeal()
+    await choose(new File([new Uint8Array(6 * 1024 * 1024)], 'IMG_2.HEIC', { type: 'image/heic' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(drawn).toEqual({ width: 1536, height: 2048 })
+    expect(blobUrls.size).toBe(1)
+    click('Upload photo')
+    expect(await screen.findByText('Photo saved.')).toBeInTheDocument()
+    expect(mutations[0].file).toMatchObject({ name: 'IMG_2.jpg', type: 'image/jpeg' })
+    expect(await readText(mutations[0].file!)).toBe('smaller')
+  })
+
+  it('uploads a photo that is already small enough unchanged', async () => {
+    browserDecodes(1200, 900)
+    render(<App />)
+    await openMeal()
+    await choose()
+    click('Upload photo')
+    expect(await screen.findByText('Photo saved.')).toBeInTheDocument()
+    expect(await readText(mutations[0].file!)).toBe('image')
+  })
+
+  it('says that a photo is being prepared and blocks other photo actions meanwhile', async () => {
+    let finish = () => {}
+    browserDecodes(4284, 5712, new Promise((resolve) => (finish = resolve)))
+    render(<App />)
+    await openMeal()
+    await choose()
+    expect(screen.getByText('Preparing photo…')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add photo' })).toBeDisabled()
+    await act(async () => finish())
+    expect(screen.queryByText('Preparing photo…')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Upload photo' })).toBeEnabled()
   })
 
   it('hides photo actions while the feature is switched off', async () => {
