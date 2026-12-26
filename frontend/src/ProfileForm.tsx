@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { FormikProvider, useFormik } from 'formik'
 import * as yup from 'yup'
-import { UserRound } from 'lucide-react'
 import { AppForm, FormError, FormField } from './forms'
 import { profileApi, ProfileApiError, type ProfileData } from './api/profile'
 import { messageFrom } from './errors'
@@ -17,7 +16,7 @@ export default function ProfileForm({
 }: {
   initialProfile: ProfileData
   active: boolean
-  onChanged: (displayName: string | null) => void
+  onChanged: (profile: ProfileData) => void
 }) {
   const [profile, setProfile] = useState(initialProfile)
   const [conflict, setConflict] = useState(false)
@@ -55,7 +54,7 @@ export default function ProfileForm({
         setProfile(next)
         helpers.resetForm({ values: { displayName: next.displayName ?? '' } })
         setSaved(true)
-        onChanged(next.displayName)
+        onChanged(next)
       } catch (reason) {
         if (!mounted.current) return
         helpers.setStatus(messageFrom(reason))
@@ -108,7 +107,7 @@ export default function ProfileForm({
       setProfile(next)
       formik.resetForm({ values: { displayName: next.displayName ?? '' } })
       setConflict(false)
-      onChanged(next.displayName)
+      onChanged(next)
       focusAfterReload.current = 'reset'
     } catch (reason) {
       if (mounted.current) {
@@ -135,12 +134,6 @@ export default function ProfileForm({
   return (
     <FormikProvider value={formik}>
       <AppForm disabled={reloading || !!discard || conflict}>
-        <div className="profile-identity">
-          <span className="profile-avatar" aria-hidden="true">
-            <UserRound size={28} />
-          </span>
-          <p>{profile.displayName ?? 'Your profile'}</p>
-        </div>
         <div className="form-field">
           <label htmlFor="profile-email">Email</label>
           <input

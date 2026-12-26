@@ -72,17 +72,17 @@ class PhotoImageProcessorTest {
         val tooManyPixels = javaClass.getResourceAsStream("/photos/over-24mp.heic")!!.use { it.readBytes() }
         val sequence = source.clone()
         "msf1".toByteArray().copyInto(sequence, 8)
-        for ((bytes, mime, status) in listOf(
-            Triple(source.copyOf(100), "image/heic", 400),
-            Triple(tooManyPixels, "image/heic", 413),
-            Triple(sequence, "image/heic", 415),
-            Triple(source, "image/png", 415),
-            Triple(source, "image/heic-sequence", 415),
+        for ((bytes, mime, problem) in listOf(
+            Triple(source.copyOf(100), "image/heic", PhotoProblem.INVALID_PHOTO),
+            Triple(tooManyPixels, "image/heic", PhotoProblem.PHOTO_TOO_LARGE),
+            Triple(sequence, "image/heic", PhotoProblem.UNSUPPORTED_PHOTO),
+            Triple(source, "image/png", PhotoProblem.UNSUPPORTED_PHOTO),
+            Triple(source, "image/heic-sequence", PhotoProblem.UNSUPPORTED_PHOTO),
         )) {
             val error = assertThrows(PhotoException::class.java) {
                 processor.process(ByteArrayInputStream(bytes), mime, false)
             }
-            assertEquals(status, error.status)
+            assertEquals(problem, error.problem)
         }
     }
 
@@ -106,7 +106,7 @@ class PhotoImageProcessorTest {
                 val rejected = assertThrows(PhotoException::class.java) {
                     processor.process(ByteArrayInputStream(samplePng()), "image/png", false)
                 }
-                assertEquals(503, rejected.status)
+                assertEquals(PhotoProblem.PHOTO_UNAVAILABLE, rejected.problem)
             } finally {
                 release.countDown()
             }
@@ -175,19 +175,19 @@ class PhotoImageProcessorTest {
 
     @Test
     fun `spoofed unsupported corrupt animated and empty uploads are rejected`() {
-        for ((bytes, mime, status) in listOf(
-            Triple(samplePng(), "image/jpeg", 415),
-            Triple("<svg/>".toByteArray(), "image/png", 415),
-            Triple(samplePng().copyOf(35), "image/png", 400),
-            Triple(samplePng().apply { this[lastIndex] = (this[lastIndex].toInt() xor 1).toByte() }, "image/png", 400),
-            Triple(ByteArray(0), "image/png", 400),
-            Triple(samplePng(), "image/heic", 415),
-            Triple(animatedPng(), "image/png", 415),
+        for ((bytes, mime, problem) in listOf(
+            Triple(samplePng(), "image/jpeg", PhotoProblem.UNSUPPORTED_PHOTO),
+            Triple("<svg/>".toByteArray(), "image/png", PhotoProblem.UNSUPPORTED_PHOTO),
+            Triple(samplePng().copyOf(35), "image/png", PhotoProblem.INVALID_PHOTO),
+            Triple(samplePng().apply { this[lastIndex] = (this[lastIndex].toInt() xor 1).toByte() }, "image/png", PhotoProblem.INVALID_PHOTO),
+            Triple(ByteArray(0), "image/png", PhotoProblem.INVALID_PHOTO),
+            Triple(samplePng(), "image/heic", PhotoProblem.UNSUPPORTED_PHOTO),
+            Triple(animatedPng(), "image/png", PhotoProblem.UNSUPPORTED_PHOTO),
         )) {
             val failure = assertThrows(PhotoException::class.java) {
                 processor.process(ByteArrayInputStream(bytes), mime, false)
             }
-            assertEquals(status, failure.status)
+            assertEquals(problem, failure.problem)
         }
     }
 
@@ -196,7 +196,7 @@ class PhotoImageProcessorTest {
         val tooManyBytes = assertThrows(PhotoException::class.java) {
             processor.process(ByteArrayInputStream(ByteArray(MAX_PHOTO_BYTES + 1)), "image/jpeg", false)
         }
-        assertEquals(413, tooManyBytes.status)
+        assertEquals(PhotoProblem.PHOTO_TOO_LARGE, tooManyBytes.problem)
         val hugeHeader = samplePng().clone()
         ByteBuffer.wrap(hugeHeader, 16, 8).putInt(6000).putInt(6000)
         val crc = CRC32().apply { update(hugeHeader, 12, 17) }
@@ -204,7 +204,7 @@ class PhotoImageProcessorTest {
         val tooManyPixels = assertThrows(PhotoException::class.java) {
             processor.process(ByteArrayInputStream(hugeHeader), "image/png", false)
         }
-        assertEquals(413, tooManyPixels.status)
+        assertEquals(PhotoProblem.PHOTO_TOO_LARGE, tooManyPixels.problem)
     }
 
     companion object {

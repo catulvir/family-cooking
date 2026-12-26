@@ -2,7 +2,7 @@
 
 Verified locally on 2026-11-14.
 
-These checks completed before the user added the [project-wide verification timing rule](../../../AGENTS.md). Going forward, browser smoke checks and extensive frontend suites are reserved for the final milestone step (6.6 here), unless explicitly requested earlier; intermediate steps use targeted frontend tests.
+These checks completed before the user added the [project-wide verification timing rule](../../../../AGENTS.md). Going forward, browser smoke checks and extensive frontend suites are reserved for the final milestone step (6.6 here), unless explicitly requested earlier; intermediate steps use targeted frontend tests.
 
 - Backend: `mvn --batch-mode verify` passed **25 tests, zero skipped**, with PostgreSQL 17 through Docker/Testcontainers. This includes recipe ownership and all-route account-status/CSRF checks, ordered content, validation, deterministic pagination, simultaneous child-only updates, rollback after a child persistence failure, a real login/CSRF/create/edit/read/logout flow, and upgrading V4 to V5 while preserving complete existing account and meal rows. Existing journal tests remain green.
 - Frontend: **63 tests passed**, including eight new recipe behaviour cases. Lint, formatting, TypeScript/Vite production build, and diff whitespace checks passed. Recipe tests cover create/edit/detail, permission-controlled editing, version submission, draft retention on conflict, duplicate-submit protection, required-field focus, main-view draft preservation, cancellation/discard with fresh detail reload, paging/back, and list/detail retry.
@@ -21,6 +21,6 @@ No new dependencies were added. V5 is additive and does not modify existing dish
 
 ## Reproduce the browser smoke review
 
-Start Vite on an available local port, then run `node docs/reviews/milestone-6.1/review.mjs`. Set `REVIEW_URL` when using a port other than 5175. Set `PLAYWRIGHT_MODULE` to an existing Playwright installation when it is not resolvable from the repository. Chrome must be installed.
+Start Vite on an available local port, then run `node docs/archive/reviews/milestone-6.1/review.mjs`. Set `REVIEW_URL` when using a port other than 5175. Set `PLAYWRIGHT_MODULE` to an existing Playwright installation when it is not resolvable from the repository. Chrome must be installed.
 
 The script uses a temporary browser context and synthetic account/recipe responses; it does not mutate family data. It prints an external temporary directory containing screenshots and `results.json`. Captures are not committed to the source tree.

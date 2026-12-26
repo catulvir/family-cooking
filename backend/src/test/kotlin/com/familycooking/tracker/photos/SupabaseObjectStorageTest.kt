@@ -64,7 +64,7 @@ class SupabaseObjectStorageTest {
         assertNull(seenAuthorization)
         for (invalid in listOf(bucket(public = true), bucket(size = null), bucket(size = 10), bucket(mime = null), bucket(mime = listOf("image/*")), "{}".toByteArray(), ByteArray(0))) {
             body = invalid
-            assertEquals(503, assertThrows(PhotoException::class.java) { storage.verifyBucket("dish-photos") }.status)
+            assertEquals(PhotoProblem.PHOTO_UNAVAILABLE, assertThrows(PhotoException::class.java) { storage.verifyBucket("dish-photos") }.problem)
         }
     }
 
@@ -111,17 +111,17 @@ class SupabaseObjectStorageTest {
     fun `missing objects redirects oversize responses and timeouts fail closed`() {
         val key = "${UUID.randomUUID()}/thumbnail.jpg"
         status = 404
-        assertEquals(404, assertThrows(PhotoException::class.java) { storage.download("dish-photos", key) }.status)
+        assertEquals(PhotoProblem.PHOTO_NOT_FOUND, assertThrows(PhotoException::class.java) { storage.download("dish-photos", key) }.problem)
         status = 302
         requests.clear()
-        assertEquals(503, assertThrows(PhotoException::class.java) { storage.download("dish-photos", key) }.status)
+        assertEquals(PhotoProblem.PHOTO_UNAVAILABLE, assertThrows(PhotoException::class.java) { storage.download("dish-photos", key) }.problem)
         assertEquals(1, requests.size)
         status = 200
         body = ByteArray(MAX_PHOTO_BYTES + 1)
-        assertEquals(503, assertThrows(PhotoException::class.java) { storage.download("dish-photos", key) }.status)
+        assertEquals(PhotoProblem.PHOTO_UNAVAILABLE, assertThrows(PhotoException::class.java) { storage.download("dish-photos", key) }.problem)
         body = byteArrayOf(1)
         delay = 1000
-        assertEquals(503, assertThrows(PhotoException::class.java) { storage.download("dish-photos", key) }.status)
+        assertEquals(PhotoProblem.PHOTO_UNAVAILABLE, assertThrows(PhotoException::class.java) { storage.download("dish-photos", key) }.problem)
     }
 
     @Test

@@ -35,19 +35,19 @@ class PhotoController(private val service: PhotoService, private val availabilit
     fun uploadDish(
         @PathVariable id: UUID, @RequestPart("request") request: PhotoMutationRequest,
         @RequestPart("file") file: MultipartFile, @AuthenticationPrincipal actor: AppUserPrincipal,
-    ) = service.upload(PhotoParent(PhotoKind.DISH, id), actor.id, request, file)
+    ) = service.upload(PhotoParent(PhotoKind.DISH, id), actor.id, request, file.toUpload())
 
     @PutMapping("/recipes/{id}/photo", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun uploadRecipe(
         @PathVariable id: UUID, @RequestPart("request") request: PhotoMutationRequest,
         @RequestPart("file") file: MultipartFile, @AuthenticationPrincipal actor: AppUserPrincipal,
-    ) = service.upload(PhotoParent(PhotoKind.RECIPE, id), actor.id, request, file)
+    ) = service.upload(PhotoParent(PhotoKind.RECIPE, id), actor.id, request, file.toUpload())
 
     @PutMapping("/profile/avatar", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun uploadAvatar(
         @RequestPart("request") request: PhotoMutationRequest, @RequestPart("file") file: MultipartFile,
         @AuthenticationPrincipal actor: AppUserPrincipal,
-    ) = service.upload(PhotoParent(PhotoKind.AVATAR, actor.id), actor.id, request, file)
+    ) = service.upload(PhotoParent(PhotoKind.AVATAR, actor.id), actor.id, request, file.toUpload())
 
     @DeleteMapping("/dishes/{id}/photo")
     fun removeDish(
@@ -62,4 +62,6 @@ class PhotoController(private val service: PhotoService, private val availabilit
     @DeleteMapping("/profile/avatar")
     fun removeAvatar(@RequestBody request: PhotoMutationRequest, @AuthenticationPrincipal actor: AppUserPrincipal) =
         service.remove(PhotoParent(PhotoKind.AVATAR, actor.id), actor.id, request)
+
+    private fun MultipartFile.toUpload() = PhotoUpload(contentType, size) { inputStream }
 }

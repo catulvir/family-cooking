@@ -18,6 +18,6 @@ class RecipeTagService(private val repository: RecipeTagRepository) {
     fun create(input: CreateTagInput): RecipeTag = unique { repository.create(input) }
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
-    fun rename(id: UUID, input: RenameTagInput): RecipeTag = unique { repository.rename(id, input.name) }
+    fun rename(id: UUID, input: RenameTagInput): RecipeTag = unique { repository.rename(id, input.name) ?: throw TagNotFoundException() }
     private fun unique(action: () -> RecipeTag): RecipeTag = try { action() } catch (_: DuplicateKeyException) { throw TagConflictException() }
 }

@@ -1,3 +1,6 @@
+import type { MemberSummary } from './auth'
+import type { PhotoSummary } from './photos'
+
 const apiOrigin = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? ''
 
 export interface Ingredient {
@@ -28,9 +31,11 @@ export interface RecipeSummary {
   servings: number | null
   canEdit: boolean
   tags?: RecipeTag[]
+  photo?: PhotoSummary | null
 }
 export interface Recipe extends RecipeInput, RecipeSummary {
   createdBy: string
+  creator?: MemberSummary | null
   createdAt: string
   updatedAt: string
   version: number

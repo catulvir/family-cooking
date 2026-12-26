@@ -1,9 +1,11 @@
 package com.familycooking.tracker.auth.api
 
+import com.familycooking.tracker.photos.PhotoSummary
 import com.familycooking.tracker.users.AppUser
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
+import java.util.UUID
 
 data class LoginRequest(
     @field:Email val email: String,
@@ -21,12 +23,16 @@ data class CurrentUserResponse(
     val status: String,
     val mustChangePassword: Boolean,
     val displayName: String?,
+    val id: UUID,
+    val avatar: PhotoSummary?,
 )
 
-fun AppUser.toCurrentUserResponse() = CurrentUserResponse(
+fun AppUser.toCurrentUserResponse(avatar: PhotoSummary?) = CurrentUserResponse(
     email = email,
     role = role.name,
     status = status.name,
     mustChangePassword = mustChangePassword,
     displayName = displayName,
+    id = id,
+    avatar = avatar,
 )

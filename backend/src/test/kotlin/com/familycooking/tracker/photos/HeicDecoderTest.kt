@@ -15,7 +15,7 @@ class HeicDecoderTest {
         val error = assertThrows(PhotoException::class.java) {
             processor.process(ByteArrayInputStream(source), "image/heic", false)
         }
-        assertEquals(503, error.status)
+        assertEquals(PhotoProblem.PHOTO_UNAVAILABLE, error.problem)
         assertNotNull(processor.process(ByteArrayInputStream(PhotoImageProcessorTest.samplePng()), "image/png", false))
     }
 
@@ -31,8 +31,7 @@ class HeicDecoderTest {
             for (script in scripts) {
                 val decoder = HeicDecoder(python, timeoutMillis = 500, script = script)
                 val error = assertThrows(PhotoException::class.java) { decoder.decode(source) }
-                assertEquals(503, error.status)
-                assertEquals("PHOTO_UNAVAILABLE", error.code)
+                assertEquals(PhotoProblem.PHOTO_UNAVAILABLE, error.problem)
                 assertNull(error.cause)
             }
         }

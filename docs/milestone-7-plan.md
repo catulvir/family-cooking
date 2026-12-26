@@ -1,8 +1,8 @@
 # Milestone 7 — Photos and personal profiles
 
-Status: **7.1 and 7.2 implemented locally on 2026-11-15**; 7.3–7.6 remain planned. [7.1 handoff](milestone-7.1-handoff.md), [7.2 handoff and verification](milestone-7.2-handoff.md). No hosted configuration changes or deployment have been made. The [Storage setup runbook](photo-storage-setup.md) is ready for configuration before hosted acceptance.
+Status: **7.1 and 7.2 implemented on 2026-11-15, 7.3 on 2026-12-25, 7.4–7.6 completed locally on 2026-12-26**; the hosted check of 7.3–7.5 remains. [7.1 handoff](milestone-7.1-handoff.md), [7.2 handoff and verification](milestone-7.2-handoff.md), [7.3 handoff](milestone-7.3-handoff.md), [7.4 handoff](milestone-7.4-handoff.md), [7.5 handoff](milestone-7.5-handoff.md), [7.6 handoff](milestone-7.6-handoff.md). No hosted configuration changes or deployment have been made. The [Storage setup runbook](photo-storage-setup.md) is ready for configuration before hosted acceptance.
 
-Build on the [milestone 6 handoff](milestone-6-handoff.md), its [review fixes](milestone-6-review-fixes.md), and the [accepted visual direction](milestone-4-ui-design.md). Journal remains the initial signed-in view. Add Profile to the Account disclosure; retain the existing meal terminology and cream/terracotta/green interface.
+Build on the [milestone 6 handoff](archive/milestone-6-handoff.md), its [review fixes](archive/milestone-6-review-fixes.md), and the [accepted visual direction](archive/milestone-4-ui-design.md). Journal remains the initial signed-in view. Add Profile to the Account disclosure; retain the existing meal terminology and cream/terracotta/green interface.
 
 ## Outcome and scope
 
@@ -109,11 +109,15 @@ Acceptance: verify JPEG/PNG/HEIC decoding, rotated images, metadata removal, lim
 
 ### 7.3 — Meal photos
 
+Implemented: photo controls on meal detail, journal thumbnails, and photo metadata in meal responses. **83 backend tests passed, zero skipped**, and **65 focused frontend tests** passed. Browser review remains in 7.6. [7.3 handoff](milestone-7.3-handoff.md).
+
 Deliver add/preview/upload/replace/remove on saved meal detail, journal thumbnails, fallback states, and credentialed image loading. Keep photo and text saves visibly separate. Selection/preview stays local until Upload; Cancel performs no remote mutation. Accept HEIC/HEIF selection with a filename/format fallback where the browser cannot preview it; the backend converts it on explicit Upload and returns JPEGs.
 
 Acceptance: creator/admin can manage photos; another member can view but cannot mutate through a direct request; failure retains selection and existing photo; concurrent replacement/removal cannot lose a newer image; navigating preserves the pending selection and unrelated drafts. Reload shows persisted images, and an unlinked meal supports the complete flow.
 
 ### 7.4 — Recipe photos
+
+Implemented: photo controls on recipe detail, library thumbnails, and photo metadata in recipe responses. [7.4 handoff and verification](milestone-7.4-handoff.md).
 
 Reuse the photo flow for recipe detail and library thumbnails. Preserve filters, pagination, ordered ingredients/instructions, recipe draft conflicts, and meal return navigation.
 
@@ -121,11 +125,15 @@ Acceptance: ownership checks match recipe editing; list/detail images update aft
 
 ### 7.5 — Avatars and shared identity
 
+Implemented: avatar controls in Profile, the avatar on the Account button, and creator names and avatars on meal and recipe details. [7.5 handoff and verification](milestone-7.5-handoff.md).
+
 Deliver avatar selection/preview/upload/removal in Profile, account-button identity, and creator display names/avatar summaries in meal/recipe views. Use predictable initials/generic fallbacks, image alternative text appropriate to context, and immediate refresh after successful self edits.
 
 Acceptance: another member and an administrator cannot mutate someone else's profile through the self-service endpoints; unauthorized avatar bytes are blocked; failed avatar saves preserve the previous avatar and name draft. Logout/account change clears pending files and blob URLs. Shared identity does not expose another member's email.
 
 ### 7.6 — Integrated verification and handoff
+
+Completed locally, with hosted acceptance outstanding. [7.6 handoff, results, and limits](milestone-7.6-handoff.md).
 
 - Run full backend verification with PostgreSQL/Testcontainers, frontend tests, lint, formatting, production build, and diff checks; report skipped tests and actual coverage.
 - Run the packaged app against isolated PostgreSQL and a dedicated private Storage test location, using synthetic accounts and images. Verify all three image targets, real adapter authentication, add/replace/remove, restart/reload persistence, permission failures, and cleanup recovery. Stub tests alone do not establish hosted Storage compatibility.

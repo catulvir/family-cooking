@@ -19,19 +19,13 @@ class RecipeTagRepository(private val jdbc: JdbcTemplate) {
             RowMapper { rs, row -> rs.getObject("recipe_id", UUID::class.java) to mapper.mapRow(rs, row)!! }, *ids.toTypedArray())
             .groupBy({ it.first }, { it.second })
     }
-    fun validateSelection(ids: List<UUID>) {
-        if (ids.isEmpty()) return
-        val unique = ids.distinct()
-        val count = jdbc.queryForObject("SELECT count(*) FROM recipe_tags WHERE id IN (${unique.joinToString(",") { "?" }})", Int::class.java, *unique.toTypedArray())
-        if (count != unique.size) throw InvalidTagSelectionException()
-    }
     fun create(input: CreateTagInput): RecipeTag {
         val tag = RecipeTag(UUID.randomUUID(), input.group, input.name)
         jdbc.update("INSERT INTO recipe_tags (id, tag_group, name) VALUES (?, ?, ?)", tag.id, tag.group.name, tag.name)
         return tag
     }
-    fun rename(id: UUID, name: String): RecipeTag {
-        if (jdbc.update("UPDATE recipe_tags SET name = ? WHERE id = ?", name, id) != 1) throw TagNotFoundException()
-        return find(id)!!
+    fun rename(id: UUID, name: String): RecipeTag? {
+        jdbc.update("UPDATE recipe_tags SET name = ? WHERE id = ?", name, id)
+        return find(id)
     }
 }

@@ -158,7 +158,9 @@ it('announces meal loading and completion without moving focus on background loa
   fireEvent.change(screen.getByLabelText('Meal name'), { target: { value: 'Soup' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save meal' }))
   expect(await screen.findByRole('heading', { name: 'Soup' })).not.toHaveFocus()
-  expect(screen.getByRole('status')).toHaveTextContent('Meal saved.')
+  // The photo editor has its own, still silent, status.
+  const announced = screen.getAllByRole('status').map((status) => status.textContent)
+  expect(announced.filter(Boolean)).toEqual(['Meal saved.'])
 })
 
 it.each(['success', 'validation failure'])(

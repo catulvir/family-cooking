@@ -23,7 +23,7 @@ All of these checks passed:
 
 The frontend tests use synthetic HTTP responses. There were no backend, database, dependency, or stylesheet changes, so backend verification was not rerun. Existing 6.1 persistence/permission enforcement remains the backend contract.
 
-Per [project instructions](../AGENTS.md), **no browser smoke review or full frontend suite was run for 6.2**. Real-browser keyboard/layout checks, the wider regression suite, and browser-to-backend verification remain in 6.6. Draft persistence across reloads, automatic conflict merging, and force overwrite remain outside scope.
+Per [project instructions](../../AGENTS.md), **no browser smoke review or full frontend suite was run for 6.2**. Real-browser keyboard/layout checks, the wider regression suite, and browser-to-backend verification remain in 6.6. Draft persistence across reloads, automatic conflict merging, and force overwrite remain outside scope.
 
 No commit, push, or deployment was performed.
 

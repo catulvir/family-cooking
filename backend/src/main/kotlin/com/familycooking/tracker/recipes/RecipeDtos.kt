@@ -1,5 +1,7 @@
 package com.familycooking.tracker.recipes
 
+import com.familycooking.tracker.photos.PhotoSummary
+import com.familycooking.tracker.users.MemberSummary
 import jakarta.validation.Valid
 import jakarta.validation.constraints.*
 import java.time.Instant
@@ -34,7 +36,9 @@ class RecipeInput(
     val instructions = instructions.map { requireNotNull(it) { "Instruction steps cannot be null" } }
 }
 
-data class RecipeSummary(val id: UUID, val name: String, val servings: Int?, val canEdit: Boolean, val tags: List<RecipeTag>)
+data class RecipeSummary(
+    val id: UUID, val name: String, val servings: Int?, val canEdit: Boolean, val tags: List<RecipeTag>, val photo: PhotoSummary?,
+)
 data class RecipeReference(val id: UUID, val name: String)
 class InvalidRecipeReferenceException : RuntimeException("Select an existing recipe.")
 data class RecipePage(val items: List<RecipeSummary>, val page: Int, val size: Int, val totalElements: Long, val totalPages: Long)
@@ -45,7 +49,7 @@ data class RecipeDetail(
     val id: UUID, val name: String, val servings: Int?, val notes: String?,
     val ingredients: List<IngredientInput>, val instructions: List<StepInput>,
     val createdBy: UUID, val createdAt: Instant, val updatedAt: Instant, val version: Long, val canEdit: Boolean,
-    val tags: List<RecipeTag>,
+    val tags: List<RecipeTag>, val photo: PhotoSummary?, val creator: MemberSummary?,
 )
 
 class RecipeNotFoundException : RuntimeException("Recipe not found")

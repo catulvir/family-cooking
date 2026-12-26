@@ -23,7 +23,7 @@ Passed:
 - `frontend/`: `npm test -- --run src/RecipeTags.test.tsx src/Recipes.test.tsx src/recipeFormSchema.test.ts src/forms.test.tsx` — **50 tests** (11 tag interactions, 23 recipe interactions, 14 recipe schema cases, two shared-form cases).
 - Oxlint with warnings denied and Prettier on changed frontend files; TypeScript/Vite production build; `git diff --check`.
 
-Frontend interaction tests use synthetic HTTP responses. Per [project instructions](../AGENTS.md), **no browser smoke review or full frontend suite ran for 6.3**. Real browser layout, responsive/zoom and keyboard review, and live frontend-to-backend workflows remain in 6.6. Search/filter controls remain in 6.4; recipe/meal links remain in 6.5. Draft recovery across page reloads and concurrent tag-rename conflict detection are outside this slice's contract.
+Frontend interaction tests use synthetic HTTP responses. Per [project instructions](../../AGENTS.md), **no browser smoke review or full frontend suite ran for 6.3**. Real browser layout, responsive/zoom and keyboard review, and live frontend-to-backend workflows remain in 6.6. Search/filter controls remain in 6.4; recipe/meal links remain in 6.5. Draft recovery across page reloads and concurrent tag-rename conflict detection are outside this slice's contract.
 
 No commit, push, or deployment was performed.
 

@@ -1,10 +1,12 @@
 import { ArrowLeft, Pencil } from 'lucide-react'
 import type { Recipe } from './api/recipes'
 import type { RecipeLink } from './api/dishes'
+import Creator from './Creator'
 import { TagLabels } from './RecipeTags'
 
 export default function RecipeDetail({
   recipe,
+  photo,
   error,
   onBack,
   onRetry,
@@ -14,6 +16,7 @@ export default function RecipeDetail({
   titleId = 'recipes-detail-title',
 }: {
   recipe?: Recipe
+  photo?: React.ReactNode
   error: string
   onBack: () => void
   onRetry: () => void
@@ -40,6 +43,8 @@ export default function RecipeDetail({
       )}
       {recipe && (
         <>
+          {photo}
+          <Creator member={recipe.creator} />
           {recipe.servings !== null && <p>Servings: {recipe.servings}</p>}
           <TagLabels tags={recipe.tags} />
           <div className="recipe-content">

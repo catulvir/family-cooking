@@ -1,7 +1,6 @@
 package com.familycooking.tracker.photos
 
 import org.springframework.stereotype.Service
-import org.springframework.web.multipart.MultipartFile
 import java.util.UUID
 import java.util.concurrent.Semaphore
 
@@ -17,13 +16,13 @@ class PhotoService(
 ) {
     private val uploads = Semaphore(2)
 
-    fun upload(parent: PhotoParent, actor: UUID, request: PhotoMutationRequest, file: MultipartFile): PhotoResult {
+    fun upload(parent: PhotoParent, actor: UUID, request: PhotoMutationRequest, file: PhotoUpload): PhotoResult {
         access.check(actor, parent, edit = true)
         if (!uploads.tryAcquire()) photoUnavailable()
         try {
             availability.requireReady()
             if (file.size > MAX_PHOTO_BYTES) oversizedPhoto()
-            val image = file.inputStream.use { processor.process(it, file.contentType, parent.kind == PhotoKind.AVATAR) }
+            val image = file.open().use { processor.process(it, file.contentType, parent.kind == PhotoKind.AVATAR) }
             val reservation = lifecycle.reserve(parent, actor, request, image)
             if (reservation.replay) return PhotoResult(reservation.photo.summary())
             try {
@@ -54,7 +53,7 @@ class PhotoService(
 
     fun bytes(id: UUID, variant: String, actor: UUID): ByteArray {
         if (variant !in listOf("detail", "thumbnail")) photoMissing()
-        availability.requireReady()
+        availability.requireConfigured()
         val photo = activePhoto(id, actor)
         storage.verifyBucket(photo.bucket)
         val bytes = storage.download(photo.bucket, if (variant == "detail") photo.detailKey else photo.thumbnailKey)
@@ -66,7 +65,7 @@ class PhotoService(
 
     private fun activePhoto(id: UUID, actor: UUID): PhotoRecord {
         val photo = repository.find(id)?.takeIf { it.state == "ACTIVE" } ?: photoMissing()
-        access.check(actor, repository.parent(photo.slotId), edit = false)
+        access.check(actor, repository.parent(photo.slotId) ?: photoMissing(), edit = false)
         return photo
     }
 }

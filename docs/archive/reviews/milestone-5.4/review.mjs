@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import assert from 'node:assert/strict'
 
-const repository = await realpath(fileURLToPath(new URL('../../../', import.meta.url)))
+const repository = await realpath(fileURLToPath(new URL('../../../../', import.meta.url)))
 function requireExternalDirectory(directory) {
   const path = relative(repository, directory)
   assert(

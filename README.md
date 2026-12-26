@@ -1,16 +1,20 @@
 # Family Cooking Tracker
 
-Private, family-only web application for recording family meals and maintaining reusable recipes with ingredients and instructions. Private photo backend support is available; photo UI and reviews remain planned.
+Private, family-only web application for recording family meals and maintaining reusable recipes with ingredients and instructions. Meals and recipes can have private photos, and members can have a display name and avatar; reviews remain planned.
 
 ## Current milestone
 
-Latest review follow-up: linked recipes preserve their originating meal after cancelling or saving a cooking draft, and views no longer autofocus on arrival. [Changes and targeted verification](docs/milestone-6-review-fixes.md).
+Latest review follow-up: linked recipes preserve their originating meal after cancelling or saving a cooking draft, and views no longer autofocus on arrival. [Changes and targeted verification](docs/archive/milestone-6-review-fixes.md).
 
-**Milestone 7.2 is implemented locally**, including backend HEIC/HEIF-to-JPEG conversion: private Storage adapter, V9 metadata/operation tracking, bounded image processing, protected photo APIs, and durable cleanup recovery. Backend verification passed **81 tests, zero skipped**, plus three Linux codec tests and a packaged Docker conversion smoke check. Photos are disabled by default; no frontend upload controls are exposed yet. **Render/Supabase Storage setup can now be prepared** using the [setup runbook](docs/photo-storage-setup.md), before hosted photo acceptance. Docker includes the HEIC runtime; plain-JAR deployments need its additional codec setup. No hosted changes or deployment were performed. Next: **7.3 — Meal photos**. [7.2 handoff and limits](docs/milestone-7.2-handoff.md), [milestone 7 plan](docs/milestone-7-plan.md).
+**Milestone 7 is complete locally**: private photos on meals and recipes, member avatars, and names shown on what each member added. Final verification passed 91 backend tests, 170 frontend tests, and packaged-app checks in Chrome against the real Supabase Storage server software. Checking the finished screens on the hosted app remains after deployment. [7.6 handoff](docs/milestone-7.6-handoff.md).
+
+**Milestone 7.3 is implemented**: meal photos can be added, replaced, and removed on saved meals, with thumbnails in the journal. [7.3 handoff](docs/milestone-7.3-handoff.md).
+
+**Milestone 7.2 is implemented**, including backend HEIC/HEIF-to-JPEG conversion: private Storage adapter, V9 metadata/operation tracking, bounded image processing, protected photo APIs, and durable cleanup recovery. Backend verification passed **81 tests, zero skipped**, plus three Linux codec tests and a packaged Docker conversion smoke check. Photos are disabled by default in the configuration. **Render/Supabase Storage setup can now be prepared** using the [setup runbook](docs/photo-storage-setup.md), before hosted photo acceptance. Docker includes the HEIC runtime; plain-JAR deployments need its additional codec setup. No hosted changes or deployment were performed. [7.2 handoff and limits](docs/milestone-7.2-handoff.md), [milestone 7 plan](docs/milestone-7-plan.md).
 
 **Milestone 7.1 is implemented locally**: Account → Profile, optional display names, read-only email, protected drafts and conflict recovery, and immediate signed-in identity refresh. Its verification passed **50 backend tests (zero skipped), 34 focused frontend tests**, changed-file lint/format checks, and production build. Browser and full frontend verification remain deferred to 7.6. [7.1 handoff](docs/milestone-7.1-handoff.md).
 
-**Milestone 6 is complete locally** as of 2026-11-15: shared recipes, ordered ingredients/instructions, protected editing and drafts, administrator-managed tags, search/filter/sort/pagination, and optional meal-to-recipe links. Final verification passed **44 backend tests (zero skipped), 128 frontend tests**, lint, formatting and production build. Live packaged-app workflows and 36 Chrome captures covered three widths and actual 200% zoom. See the [final handoff and coverage limits](docs/milestone-6-handoff.md) and [completed plan](docs/milestone-6-plan.md).
+**Milestone 6 is complete locally** as of 2026-11-15: shared recipes, ordered ingredients/instructions, protected editing and drafts, administrator-managed tags, search/filter/sort/pagination, and optional meal-to-recipe links. Final verification passed **44 backend tests (zero skipped), 128 frontend tests**, lint, formatting and production build. Live packaged-app workflows and 36 Chrome captures covered three widths and actual 200% zoom. See the [final handoff and coverage limits](docs/archive/milestone-6-handoff.md) and [completed plan](docs/archive/milestone-6-plan.md).
 
 Milestone 5 established the redesigned private family cooking journal:
 
@@ -21,19 +25,19 @@ Milestone 5 established the redesigned private family cooking journal:
 - Preserve drafts across views, validate forms accessibly, and prevent duplicate submissions.
 - Use the Account disclosure for account management and sign out, with screen focus, loading/save feedback, and session-check retry.
 
-Milestone 5 verification passed: 53 frontend tests, lint, formatting, and production build. Its Chrome responsive/keyboard review includes actual 200% zoom. See the [final handoff and coverage limits](docs/milestone-5-handoff.md), [testing summary](docs/reviews/milestone-5.4/README.md), and [completed implementation plan](docs/milestone-5-plan.md).
+Milestone 5 verification passed: 53 frontend tests, lint, formatting, and production build. Its Chrome responsive/keyboard review includes actual 200% zoom. See the [final handoff and coverage limits](docs/archive/milestone-5-handoff.md), [testing summary](docs/archive/reviews/milestone-5.4/README.md), and [completed implementation plan](docs/archive/milestone-5-plan.md).
 
-Milestone **6.1 is implemented**: active members can create and browse reusable recipes with ordered ingredients/instructions, optional servings/notes, and basic pagination. Creators and administrators can edit, with version conflicts preventing silent overwrites. Its verification passed 25 backend tests (zero skipped), 63 frontend tests, lint, formatting, and production build; a headless Chrome smoke review covered three widths. See the [6.1 verification limits](docs/reviews/milestone-6.1/README.md).
+Milestone **6.1 is implemented**: active members can create and browse reusable recipes with ordered ingredients/instructions, optional servings/notes, and basic pagination. Creators and administrators can edit, with version conflicts preventing silent overwrites. Its verification passed 25 backend tests (zero skipped), 63 frontend tests, lint, formatting, and production build; a headless Chrome smoke review covered three widths. See the [6.1 verification limits](docs/archive/reviews/milestone-6.1/README.md).
 
-Milestone **6.2 is implemented**: ingredient and instruction rows can be added, removed, and reordered with stable field identity and deliberate focus. Nested errors follow their rows; empty lists have actionable validation. Conflict reloads require confirmation for changed drafts and preserve input on failure. Targeted verification passed 34 recipe/schema/form tests and nine selected shared-form regressions, plus changed-file lint/format checks and build. See the [6.2 handoff](docs/milestone-6.2-handoff.md).
+Milestone **6.2 is implemented**: ingredient and instruction rows can be added, removed, and reordered with stable field identity and deliberate focus. Nested errors follow their rows; empty lists have actionable validation. Conflict reloads require confirmation for changed drafts and preserve input on failure. Targeted verification passed 34 recipe/schema/form tests and nine selected shared-form regressions, plus changed-file lint/format checks and build. See the [6.2 handoff](docs/archive/milestone-6.2-handoff.md).
 
-Milestone **6.3 is implemented**: administrators create and rename grouped tags; members select them in recipes and see them in the library and detail. Normalized duplicate names are rejected, recipe/tag associations save atomically, and navigation preserves both drafts. Verification passed 32 backend tests (zero skipped), 50 targeted frontend tests, changed-file lint/format checks, and production build. See the [6.3 handoff](docs/milestone-6.3-handoff.md).
+Milestone **6.3 is implemented**: administrators create and rename grouped tags; members select them in recipes and see them in the library and detail. Normalized duplicate names are rejected, recipe/tag associations save atomically, and navigation preserves both drafts. Verification passed 32 backend tests (zero skipped), 50 targeted frontend tests, changed-file lint/format checks, and production build. See the [6.3 handoff](docs/archive/milestone-6.3-handoff.md).
 
-Milestone **6.4 is implemented**: recipe discovery includes literal name search, grouped tag filters, sorting, accurate counts, and pagination. Discovery state survives navigation without automatic focus; stale responses cannot replace current results. Its targeted verification passed 36 backend tests (zero skipped), 48 frontend tests, changed-file lint/format checks, and production build. The full frontend and browser checks deferred from this slice were completed in 6.6. See the [6.4 handoff](docs/milestone-6.4-handoff.md).
+Milestone **6.4 is implemented**: recipe discovery includes literal name search, grouped tag filters, sorting, accurate counts, and pagination. Discovery state survives navigation without automatic focus; stale responses cannot replace current results. Its targeted verification passed 36 backend tests (zero skipped), 48 frontend tests, changed-file lint/format checks, and production build. The full frontend and browser checks deferred from this slice were completed in 6.6. See the [6.4 handoff](docs/archive/milestone-6.4-handoff.md).
 
-Milestone **6.5 is implemented**: meals can select, replace or clear a recipe link; Record cooking starts a separate unsaved meal. Existing drafts are protected, and links open current recipe content without rewriting saved meal fields. See the [6.5 handoff](docs/milestone-6.5-handoff.md).
+Milestone **6.5 is implemented**: meals can select, replace or clear a recipe link; Record cooking starts a separate unsaved meal. Existing drafts are protected, and links open current recipe content without rewriting saved meal fields. See the [6.5 handoff](docs/archive/milestone-6.5-handoff.md).
 
-There is deliberately no email delivery, invitation token, password-reset, MFA, direct browser connection to Supabase, dish/recipe deletion, reviews, ratings, normalized dish ingredients, or photo upload UI yet. Photo APIs require explicit Storage activation and setup.
+There is deliberately no email delivery, invitation token, password-reset, MFA, direct browser connection to Supabase, dish/recipe deletion, reviews, ratings, or normalized dish ingredients yet. Photo APIs require explicit Storage activation and setup.
 
 ## Architecture
 
@@ -66,7 +70,7 @@ Recipe persistence uses transactional JDBC with a version-checked aggregate upda
    Copy-Item .env.example .env
    ```
 
-2. Replace `POSTGRES_PASSWORD` and `DB_PASSWORD` in `.env` with the same local password. To create the initial admin, set `BOOTSTRAP_ADMIN_PASSWORD` to a unique, temporary password. `BOOTSTRAP_ADMIN_EMAIL` defaults to `rozbergs@gmail.com`.
+2. Replace `POSTGRES_PASSWORD` and `DB_PASSWORD` in `.env` with the same local password. To create the initial admin, set `BOOTSTRAP_ADMIN_EMAIL` to your email and `BOOTSTRAP_ADMIN_PASSWORD` to a unique, temporary password.
 
    To override the Vite development API origin, copy `frontend/.env.example` to `frontend/.env.local` and set `VITE_API_BASE_URL` there. The default is `http://localhost:8080`.
 
@@ -133,7 +137,7 @@ Add PostgreSQL migrations under `backend/src/main/resources/db/migration` using 
 | `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL credentials |
 | `DB_SSL_MODE` | PostgreSQL SSL mode; use `require` for a hosted provider and `prefer` for the local Docker database |
 | `DB_POOL_SIZE` | Maximum backend database connections; keep this small when using a shared managed-database pooler |
-| `BOOTSTRAP_ADMIN_EMAIL` | Initial administrator email; defaults to `rozbergs@gmail.com` |
+| `BOOTSTRAP_ADMIN_EMAIL` | Initial administrator email; no default, and no account is created without it |
 | `BOOTSTRAP_ADMIN_PASSWORD` | One-time initial administrator password; leave blank after the account exists |
 | `SESSION_COOKIE_SECURE` | Set to `true` in HTTPS production; use `false` only for local HTTP development |
 | `SESSION_COOKIE_SAME_SITE` | `lax` for same-site deployment; set `none` with `SESSION_COOKIE_SECURE=true` for separate frontend and API origins |
@@ -148,7 +152,7 @@ Add PostgreSQL migrations under `backend/src/main/resources/db/migration` using 
 
 ### Family-account flow
 
-When `BOOTSTRAP_ADMIN_PASSWORD` is set, the application creates the configured bootstrap email as a pending administrator if it does not exist. If the matching legacy account exists but has no password yet, it initializes that account as the pending administrator. An account that already has a password is never changed by bootstrap. The administrator logs in with the bootstrap password and must choose a new password before using the application.
+When `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` are set, the application creates the configured bootstrap email as a pending administrator if it does not exist. If the matching legacy account exists but has no password yet, it initializes that account as the pending administrator. An account that already has a password is never changed by bootstrap. The administrator logs in with the bootstrap password and must choose a new password before using the application.
 
 An active administrator can create accounts from the UI. The UI reveals a generated temporary password exactly once; share it directly with the family member. Their account remains pending until they sign in and replace that password. A successful login creates a secure, HTTP-only session cookie lasting 30 days. Sessions are not individually revocable; a disabled account is rejected on its next request.
 
@@ -168,7 +172,7 @@ For separate Render services, deploy `frontend/` as a Static Site with `npm ci &
 
 ### Supabase PostgreSQL (recommended)
 
-Create the Supabase project in **Central EU (Frankfurt)**. Render is IPv4-only, so in Supabase's **Connect** dialog select the **Shared pooler, session mode** connection string rather than the IPv6-only direct connection. Copy its individual host, port, database, and username values into the Render backend's `DB_HOST`, `DB_PORT`, `DB_NAME`, and `DB_USERNAME` variables, respectively; enter the generated database password as `DB_PASSWORD`. Also set `DB_SSL_MODE=require`, `DB_POOL_SIZE=5`, `SESSION_COOKIE_SECURE=true`, `BOOTSTRAP_ADMIN_EMAIL=rozbergs@gmail.com`, and a unique `BOOTSTRAP_ADMIN_PASSWORD`. Do not set `DATABASE_URL` in Render when using these individual values. Flyway will apply the additive credential migration and retain all prior data.
+Create the Supabase project in **Central EU (Frankfurt)**. Render is IPv4-only, so in Supabase's **Connect** dialog select the **Shared pooler, session mode** connection string rather than the IPv6-only direct connection. Copy its individual host, port, database, and username values into the Render backend's `DB_HOST`, `DB_PORT`, `DB_NAME`, and `DB_USERNAME` variables, respectively; enter the generated database password as `DB_PASSWORD`. Also set `DB_SSL_MODE=require`, `DB_POOL_SIZE=5`, `SESSION_COOKIE_SECURE=true`, `BOOTSTRAP_ADMIN_EMAIL` to the administrator's email, and a unique `BOOTSTRAP_ADMIN_PASSWORD`. Do not set `DATABASE_URL` in Render when using these individual values. Flyway will apply the additive credential migration and retain all prior data.
 
 Milestone 7.2 implements private Storage support for `dish-photos`, `recipe-photos`, and `avatars`, with generated object keys and metadata in PostgreSQL. Follow the [Storage setup runbook](docs/photo-storage-setup.md) for exact bucket restrictions, backend secrets, activation, and readiness checks. Keep `PHOTO_STORAGE_ENABLED=false` until ready; the existing app works without Storage credentials.
 
@@ -176,10 +180,10 @@ Milestone 7.2 implements private Storage support for `dish-photos`, `recipe-phot
 
 Milestones 1–3 provide the implemented foundation, private access, and cooking journal. The revised sequence prioritizes the cookbook UI and discovery experience:
 
-4. **UI design agreement** — accepted direction for screen layouts, visual system, navigation, responsive behaviour, and acceptance scenarios. [Design reference and TDD handoff](docs/milestone-4-ui-design.md).
-5. **App shell and journal redesign** — complete: consolidated styling, botanical decoration, draft preservation, shared Formik/Yup forms, accessible navigation/focus/feedback, responsive browser review, and final verification. [Handoff](docs/milestone-5-handoff.md).
-6. **Recipe library and discovery** — complete locally: reusable recipes, ordered ingredients/instructions, creator/admin editing, protected drafts/conflict recovery, administrator-managed tags, search/filter/sort/pagination and optional meal links. [Final verification and limits](docs/milestone-6-handoff.md).
-7. **Photos and personal profiles** — 7.1 display-name profiles and 7.2 private photo backend complete locally; meal/recipe photo and avatar UI remain planned. [Implementation plan and Render/Supabase setup changes](docs/milestone-7-plan.md).
+4. **UI design agreement** — accepted direction for screen layouts, visual system, navigation, responsive behaviour, and acceptance scenarios. [Design reference and TDD handoff](docs/archive/milestone-4-ui-design.md).
+5. **App shell and journal redesign** — complete: consolidated styling, botanical decoration, draft preservation, shared Formik/Yup forms, accessible navigation/focus/feedback, responsive browser review, and final verification. [Handoff](docs/archive/milestone-5-handoff.md).
+6. **Recipe library and discovery** — complete locally: reusable recipes, ordered ingredients/instructions, creator/admin editing, protected drafts/conflict recovery, administrator-managed tags, search/filter/sort/pagination and optional meal links. [Final verification and limits](docs/archive/milestone-6-handoff.md).
+7. **Photos and personal profiles** — 7.1 display-name profiles, 7.2 private photo backend, 7.3 meal photos, 7.4 recipe photos, 7.5 avatars, and 7.6 integrated verification complete locally; the hosted check remains. [Implementation plan and Render/Supabase setup changes](docs/milestone-7-plan.md).
 8. **Favourites and seasonal home** — personal favourites, shared curated collections, and recently cooked dishes.
 9. **Ingredient-aware discovery** — normalized dish ingredients and any/all/exclude ingredient search, independently editable from recipes.
 10. **Reviews and ratings** — optional feedback with explicit visibility, member ownership, and administrator access; rankings only if compatible with review privacy.

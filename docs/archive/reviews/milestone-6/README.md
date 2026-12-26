@@ -18,20 +18,20 @@ From the repository root, with an existing Playwright installation and Chrome:
 $env:REVIEW_ISOLATED_DATABASE = 'yes'
 $env:REVIEW_URL = 'http://localhost:8086'
 # Optional: set PLAYWRIGHT_MODULE to an existing installed Playwright module.
-node docs/reviews/milestone-6/review.mjs
+node docs/archive/reviews/milestone-6/review.mjs
 ```
 
 The script prints its temporary artifact directory. Supply its synthetic session file to the zoom companion:
 
 ```powershell
 $env:REVIEW_STATE = '<printed-artifact-directory>/owner-state.json'
-node docs/reviews/milestone-6/zoom.mjs
+node docs/archive/reviews/milestone-6/zoom.mjs
 ```
 
 The first fresh-database run includes the empty-library capture. Subsequent runs create uniquely named fixtures and skip that capture when the library is populated. Capture counts therefore depend on the initial database state. Stop the dedicated backend/container after reviewing; the scripts close their own browser sessions.
 
 ## Evidence retained locally
 
-The completed run's captures, `results.json`, `zoom-results.json` and synthetic browser session are in `C:/Users/EdgarsPC/AppData/Local/Temp/family-cooking-6.6-nQKpBs`. This is an ephemeral machine-local artifact location, not a repository dependency. The 36 successful captures contain no family data. Earlier failure captures and separate temporary Chrome profiles are also outside the repository.
+The completed run's captures, `results.json`, `zoom-results.json` and synthetic browser session were kept in a temporary folder on the review machine, outside the repository. The 36 successful captures contain no family data. Earlier failure captures and separate temporary Chrome profiles are also outside the repository.
 
 Selected images inspected include mobile filters/no-match, the 768px meal picker, the 360px 100-row editor, protected meal replacement, the real recipe conflict, and 200% zoom no-match/discard states. Assertions inspect whole-document overflow and action heights; representative image inspection is not a claim that every captured pixel or every assistive technology was reviewed.

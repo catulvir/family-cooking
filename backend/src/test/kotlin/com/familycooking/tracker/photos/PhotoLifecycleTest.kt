@@ -28,6 +28,7 @@ import java.io.ByteArrayInputStream
 import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -68,6 +69,7 @@ class PhotoLifecycleTest : PostgresTestSupport() {
     class RecordingStorage : ObjectStorage {
         val objects = ConcurrentHashMap<String, ByteArray>()
         val uploadCount = AtomicInteger()
+        val verifiedBuckets = CopyOnWriteArrayList<String>()
         var failUploadAt = -1
         var failDelete = false
         var unavailable = false
@@ -76,6 +78,7 @@ class PhotoLifecycleTest : PostgresTestSupport() {
 
         override fun verifyBucket(bucket: String) {
             assertFalse(TransactionSynchronizationManager.isActualTransactionActive(), "No transaction around network I/O")
+            verifiedBuckets += bucket
             if (unavailable) photoUnavailable()
         }
 
@@ -102,6 +105,7 @@ class PhotoLifecycleTest : PostgresTestSupport() {
         fun reset() {
             objects.clear()
             uploadCount.set(0)
+            verifiedBuckets.clear()
             failUploadAt = -1
             failDelete = false
             unavailable = false
@@ -214,6 +218,125 @@ class PhotoLifecycleTest : PostgresTestSupport() {
     }
 
     @Test
+    fun `dish responses carry the current photo without contacting storage`() {
+        val plain = UUID.randomUUID()
+        jdbc.update("""INSERT INTO dishes (id,name,prepared_on,created_by,created_at,updated_at)
+            VALUES (?, 'Plain meal', '2026-11-14', ?, now(), now())""", plain, member.id)
+        fun list() = mvc.perform(get("/api/v1/dishes").with(user(AppUserPrincipal.from(other)))).andExpect(status().isOk)
+        fun detail() = mvc.perform(get("/api/v1/dishes/$dish").with(user(AppUserPrincipal.from(other)))).andExpect(status().isOk)
+        try {
+            detail().andExpect(jsonPath("$.photo").value(null as Any?))
+            val old = photoId(upload().andExpect(status().isOk))
+            val current = photoId(upload(expected = old).andExpect(status().isOk))
+            // The recipe's own photo is not inherited by a meal linked to it.
+            upload(path = "/api/v1/recipes/$recipe/photo").andExpect(status().isOk)
+            storage.verifiedBuckets.clear()
+            storage.unavailable = true
+
+            list().andExpect(jsonPath("$[0].id").value(dish.toString()))
+                .andExpect(jsonPath("$[0].photo.id").value(current.toString()))
+                .andExpect(jsonPath("$[0].photo.width").value(40))
+                .andExpect(jsonPath("$[0].photo.thumbnailHeight").value(20))
+                .andExpect(jsonPath("$[0].photo.bucket").doesNotExist())
+                .andExpect(jsonPath("$[1].id").value(plain.toString()))
+                .andExpect(jsonPath("$[1].photo").value(null as Any?))
+            detail().andExpect(jsonPath("$.photo.id").value(current.toString()))
+            mvc.perform(put("/api/v1/dishes/$dish").with(user(AppUserPrincipal.from(member))).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("""{"name":"Renamed","preparedOn":"2026-11-15"}"""))
+                .andExpect(status().isOk).andExpect(jsonPath("$.photo.id").value(current.toString()))
+            assertTrue(storage.verifiedBuckets.isEmpty())
+
+            remove(current).andExpect(status().isOk)
+            list().andExpect(jsonPath("$[0].photo").value(null as Any?))
+        } finally {
+            jdbc.update("DELETE FROM dishes WHERE id = ?", plain)
+        }
+    }
+
+    @Test
+    fun `recipe responses carry the current photo independently of recipe text and meals`() {
+        val path = "/api/v1/recipes/$recipe"
+        fun list() = mvc.perform(get("/api/v1/recipes").param("q", "Photo recipe").with(user(AppUserPrincipal.from(other))))
+            .andExpect(status().isOk).andExpect(jsonPath("$.items.length()").value(1))
+        fun save(version: Int) = mvc.perform(put(path).with(user(AppUserPrincipal.from(member))).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content(
+                """{"name":"Photo recipe","ingredients":[{"name":"Salt"}],"instructions":[{"text":"Cook"}],"version":$version}""",
+            ))
+        list().andExpect(jsonPath("$.items[0].photo").value(null as Any?))
+        val old = photoId(upload(path = "$path/photo").andExpect(status().isOk))
+        // A photo change neither stales an open text draft nor is undone by saving it.
+        save(0).andExpect(status().isOk).andExpect(jsonPath("$.photo.id").value(old.toString()))
+        val current = photoId(upload(path = "$path/photo", expected = old).andExpect(status().isOk))
+        save(0).andExpect(status().isConflict)
+        storage.verifiedBuckets.clear()
+
+        list().andExpect(jsonPath("$.items[0].photo.id").value(current.toString()))
+            .andExpect(jsonPath("$.items[0].photo.thumbnailHeight").value(20))
+            .andExpect(jsonPath("$.items[0].photo.bucket").doesNotExist())
+        mvc.perform(get(path).with(user(AppUserPrincipal.from(other)))).andExpect(status().isOk)
+            .andExpect(jsonPath("$.photo.id").value(current.toString()))
+            .andExpect(jsonPath("$.version").value(1))
+        mvc.perform(get("/api/v1/dishes/$dish").with(user(AppUserPrincipal.from(member))))
+            .andExpect(jsonPath("$.recipe.id").value(recipe.toString()))
+            .andExpect(jsonPath("$.photo").value(null as Any?))
+        assertTrue(storage.verifiedBuckets.isEmpty())
+        upload(path = "$path/photo", account = other, expected = current).andExpect(status().isForbidden)
+    }
+
+    @Test
+    fun `members see each others names and avatars but never email addresses`() {
+        fun read(path: String, account: AppUser) =
+            mvc.perform(get(path).with(user(AppUserPrincipal.from(account)))).andExpect(status().isOk)
+        val shared = listOf(
+            "/api/v1/dishes" to "$[0].creator", "/api/v1/dishes/$dish" to "$.creator", "/api/v1/recipes/$recipe" to "$.creator",
+        )
+        for ((path, creator) in shared) {
+            read(path, other).andExpect(jsonPath("$creator.id").value(member.id.toString()))
+                .andExpect(jsonPath("$creator.displayName").value(null as Any?))
+                .andExpect(jsonPath("$creator.avatar").value(null as Any?))
+        }
+
+        mvc.perform(put("/api/v1/profile").with(user(AppUserPrincipal.from(member))).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"displayName":"Anna","version":0}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.avatar").value(null as Any?))
+        val avatar = photoId(upload(path = "/api/v1/profile/avatar").andExpect(status().isOk))
+        val foreign = photoId(upload(path = "/api/v1/profile/avatar", account = admin).andExpect(status().isOk))
+        storage.verifiedBuckets.clear()
+        for ((path, creator) in shared) {
+            val body = read(path, other).andExpect(jsonPath("$creator.displayName").value("Anna"))
+                .andExpect(jsonPath("$creator.avatar.id").value(avatar.toString()))
+                .andExpect(jsonPath("$creator.email").doesNotExist())
+                .andReturn().response.contentAsString
+            assertFalse(body.contains(member.email))
+        }
+        // Editing as an administrator keeps the original creator.
+        mvc.perform(put("/api/v1/dishes/$dish").with(user(AppUserPrincipal.from(admin))).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"name":"Edited","preparedOn":"2026-11-15"}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.creator.avatar.id").value(avatar.toString()))
+
+        for ((account, id) in listOf(member to avatar, admin to foreign)) {
+            read("/api/v1/profile", account).andExpect(jsonPath("$.avatar.id").value(id.toString()))
+            read("/api/v1/auth/me", account).andExpect(jsonPath("$.avatar.id").value(id.toString()))
+                .andExpect(jsonPath("$.id").value(account.id.toString()))
+        }
+        // The avatar change did not stale an open name draft.
+        mvc.perform(put("/api/v1/profile").with(user(AppUserPrincipal.from(member))).with(csrf())
+            .contentType(MediaType.APPLICATION_JSON).content("""{"displayName":"Anna K","version":1}"""))
+            .andExpect(status().isOk).andExpect(jsonPath("$.avatar.id").value(avatar.toString()))
+        assertTrue(storage.verifiedBuckets.isEmpty())
+    }
+
+    @Test
+    fun `reading an image verifies only the bucket that holds it`() {
+        val id = photoId(upload().andExpect(status().isOk))
+        storage.verifiedBuckets.clear()
+        read(id).andExpect(status().isOk)
+        assertEquals(listOf("dish-photos"), storage.verifiedBuckets.toList())
+        storage.unavailable = true
+        read(id).andExpect(status().isServiceUnavailable)
+    }
+
+    @Test
     fun `ownership status and csrf protect upload deletion and every image variant`() {
         val id = photoId(upload().andExpect(status().isOk))
         upload(account = other, expected = id).andExpect(status().isForbidden)
@@ -298,14 +421,14 @@ class PhotoLifecycleTest : PostgresTestSupport() {
                 gate.await()
                 try {
                     lifecycle.publish(parent, member.id, reservation.photo.operationId)
-                    200
+                    null
                 } catch (exception: PhotoException) {
                     lifecycle.abandon(reservation.photo.operationId)
-                    exception.status
+                    exception.problem
                 }
             }) }
             gate.countDown()
-            assertEquals(listOf(200, 409), results.map { it.get(10, TimeUnit.SECONDS) }.sorted())
+            assertEquals(setOf(null, PhotoProblem.PHOTO_CONFLICT), results.map { it.get(10, TimeUnit.SECONDS) }.toSet())
         }
         assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM photos WHERE state = 'ACTIVE'", Int::class.java))
         assertEquals(0L, jdbc.queryForObject("SELECT version FROM recipes WHERE id = ?", Long::class.java, recipe))

@@ -1,5 +1,6 @@
 package com.familycooking.tracker.config
 
+import com.familycooking.tracker.auth.AccountStatusFilter
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.beans.factory.annotation.Value
@@ -17,9 +18,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 @Configuration
 @EnableMethodSecurity
-class SecurityConfig(private val accountStatusFilter: com.familycooking.tracker.auth.AccountStatusFilter) {
+class SecurityConfig {
     @Bean
-    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain =
+    fun securityFilterChain(http: HttpSecurity, accountStatusFilter: AccountStatusFilter): SecurityFilterChain =
         http
             .cors { }
             .securityContext { it.securityContextRepository(securityContextRepository()) }

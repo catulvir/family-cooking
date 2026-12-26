@@ -3,6 +3,7 @@ import { AppForm, FormField } from './forms'
 import { loginSchema, passwordSchema } from './formSchemas'
 import { useCallback, useEffect, useState } from 'react'
 import { authApi, AuthApiError, type CurrentUser } from './api/auth'
+import type { ProfileData } from './api/profile'
 import Dashboard from './Dashboard'
 import { messageFrom } from './errors'
 import { ChefHat } from 'lucide-react'
@@ -13,8 +14,8 @@ export default function App() {
   const [checkingSession, setCheckingSession] = useState(true)
   const [error, setError] = useState('')
   const [sessionError, setSessionError] = useState(false)
-  const updateDisplayName = useCallback((displayName: string | null) => {
-    setUser((current) => (current ? { ...current, displayName } : current))
+  const updateProfile = useCallback(({ displayName, avatar }: ProfileData) => {
+    setUser((current) => (current ? { ...current, displayName, avatar } : current))
   }, [])
 
   useEffect(() => {
@@ -68,7 +69,7 @@ export default function App() {
           ) : (
             <Dashboard
               user={user}
-              onProfileChanged={updateDisplayName}
+              onProfileChanged={updateProfile}
               onLogout={() => {
                 setUser(null)
                 setError('')

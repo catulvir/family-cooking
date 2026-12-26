@@ -1,7 +1,10 @@
+import type { PhotoSummary } from './photos'
+
 export interface ProfileData {
   email: string
   displayName: string | null
   version: number
+  avatar?: PhotoSummary | null
 }
 
 export class ProfileApiError extends Error {

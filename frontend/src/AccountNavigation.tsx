@@ -6,11 +6,13 @@ export type DashboardView = 'journal' | 'recipes' | 'accounts' | 'profile'
 
 export default function AccountNavigation({
   user,
+  avatar,
   view,
   onNavigate,
   onLogout,
 }: {
   user: CurrentUser
+  avatar: React.ReactNode
   view: DashboardView
   onNavigate: (view: DashboardView) => void
   onLogout: () => void
@@ -51,7 +53,7 @@ export default function AccountNavigation({
             onBlur={handleAccountBlur}
             onClick={() => setAccountOpen((open) => !open)}
           >
-            Account <ChevronDown size={18} aria-hidden="true" />
+            {avatar} Account <ChevronDown size={18} aria-hidden="true" />
           </button>
           <section id="account-actions" aria-labelledby="account-button" hidden={!accountOpen}>
             <button

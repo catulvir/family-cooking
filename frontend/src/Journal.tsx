@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import { dishesApi, type Dish, type RecipeLink, type CookRequest } from './api/dishes'
 import { ArrowLeft, Pencil, Plus } from 'lucide-react'
 import MealForm from './MealForm'
+import Creator from './Creator'
+import PhotoEditor, { PhotoThumbnail } from './PhotoEditor'
+import { dishPhotoPath } from './api/photos'
+import { usePhotoChanges } from './usePhotoChanges'
 
 type JournalView =
   | { kind: 'list' }
@@ -29,6 +33,7 @@ export default function Journal({
   const [lastMealReturn, setLastMealReturn] = useState<string | null>(null)
   const [lastCookRequest, setLastCookRequest] = useState<string | null>(null)
   const [pendingRecipe, setPendingRecipe] = useState<CookRequest | null>(null)
+  const photos = usePhotoChanges(dishPhotoPath, view.kind === 'detail' && view.dish.canEdit)
   const startRecipeMeal = (recipe: RecipeLink) => {
     setPendingRecipe(null)
     setNotice('')
@@ -132,7 +137,8 @@ export default function Journal({
           ) : (
             <ul className="dish-list">
               {dishes.map((dish) => (
-                <li key={dish.id}>
+                <li key={dish.id} className="photo-row">
+                  <PhotoThumbnail photos={photos} parent={dish} />
                   <button className="dish-link" onClick={() => showDetail(dish)}>
                     {dish.name}
                   </button>
@@ -146,6 +152,16 @@ export default function Journal({
       {view.kind === 'detail' && (
         <MealDetail
           dish={view.dish}
+          photo={
+            <PhotoEditor
+              key={view.dish.id}
+              photos={photos}
+              parent={view.dish}
+              noun="meal"
+              editable={view.dish.canEdit}
+              active={active}
+            />
+          }
           onOpenRecipe={
             onOpenRecipe
               ? (recipe) => {
@@ -197,11 +213,13 @@ function compareDishes(left: Dish, right: Dish) {
 
 function MealDetail({
   dish,
+  photo,
   onBack,
   onEdit,
   onOpenRecipe,
 }: {
   dish: Dish
+  photo: React.ReactNode
   onBack: () => void
   onEdit: () => void
   onOpenRecipe?: (recipe: RecipeLink) => void
@@ -215,6 +233,8 @@ function MealDetail({
       <h2 id="journal-detail-title" tabIndex={-1}>
         {dish.name}
       </h2>
+      {photo}
+      <Creator member={dish.creator} />
       {dish.location && <p>{dish.location}</p>}
       {dish.notes && <p className="notes">{dish.notes}</p>}
       {dish.recipe && onOpenRecipe && (

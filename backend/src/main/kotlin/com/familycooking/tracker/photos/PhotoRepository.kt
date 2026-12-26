@@ -1,6 +1,8 @@
 package com.familycooking.tracker.photos
 
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.PreparedStatementSetter
+import org.springframework.jdbc.core.RowMapper
 import org.springframework.stereotype.Repository
 import java.sql.ResultSet
 import java.util.UUID
@@ -20,15 +22,25 @@ class PhotoRepository(private val jdbc: JdbcTemplate) {
         ).singleOrNull()
     }
 
-    fun parent(slot: UUID): PhotoParent = jdbc.query("SELECT * FROM photo_slots WHERE id = ?", { row, _ ->
+    fun parent(slot: UUID): PhotoParent? = jdbc.query("SELECT * FROM photo_slots WHERE id = ?", { row, _ ->
         PhotoKind.entries.firstNotNullOf { kind -> row.getObject(kind.column, UUID::class.java)?.let { PhotoParent(kind, it) } }
-    }, slot).singleOrNull() ?: photoMissing()
+    }, slot).singleOrNull()
 
     fun find(id: UUID): PhotoRecord? = jdbc.query("SELECT * FROM photos WHERE id = ?", { row, _ -> photo(row) }, id).singleOrNull()
 
     fun current(slot: UUID): PhotoRecord? = jdbc.query(
         "SELECT * FROM photos WHERE slot_id = ? AND state = 'ACTIVE'", { row, _ -> photo(row) }, slot,
     ).singleOrNull()
+
+    fun currentForAll(kind: PhotoKind, parents: Set<UUID>): Map<UUID, PhotoRecord> {
+        if (parents.isEmpty()) return emptyMap()
+        return jdbc.query(
+            """SELECT s.${kind.column} AS parent_id, p.* FROM photo_slots s JOIN photos p ON p.slot_id = s.id
+               WHERE p.state = 'ACTIVE' AND s.${kind.column} = ANY (?)""",
+            PreparedStatementSetter { it.setArray(1, it.connection.createArrayOf("uuid", parents.toTypedArray())) },
+            RowMapper { row, _ -> row.getObject("parent_id", UUID::class.java) to photo(row) },
+        ).toMap()
+    }
 
     fun operation(id: UUID, lock: Boolean = false): PhotoOperation? = jdbc.query(
         "SELECT *, lease_until <= CURRENT_TIMESTAMP AS expired FROM photo_operations WHERE id = ? ${if (lock) "FOR UPDATE" else ""}",
