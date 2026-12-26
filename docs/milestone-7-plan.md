@@ -2,7 +2,7 @@
 
 Status: **7.1 and 7.2 implemented on 2026-11-15, 7.3 on 2026-12-25, 7.4–7.6 completed locally on 2026-12-26**; the hosted check of 7.3–7.5 remains. [7.1 handoff](milestone-7.1-handoff.md), [7.2 handoff and verification](milestone-7.2-handoff.md), [7.3 handoff](milestone-7.3-handoff.md), [7.4 handoff](milestone-7.4-handoff.md), [7.5 handoff](milestone-7.5-handoff.md), [7.6 handoff](milestone-7.6-handoff.md). No hosted configuration changes or deployment have been made. The [Storage setup runbook](photo-storage-setup.md) is ready for configuration before hosted acceptance.
 
-Build on the [milestone 6 handoff](milestone-6-handoff.md), its [review fixes](milestone-6-review-fixes.md), and the [accepted visual direction](milestone-4-ui-design.md). Journal remains the initial signed-in view. Add Profile to the Account disclosure; retain the existing meal terminology and cream/terracotta/green interface.
+Build on the [milestone 6 handoff](archive/milestone-6-handoff.md), its [review fixes](archive/milestone-6-review-fixes.md), and the [accepted visual direction](archive/milestone-4-ui-design.md). Journal remains the initial signed-in view. Add Profile to the Account disclosure; retain the existing meal terminology and cream/terracotta/green interface.
 
 ## Outcome and scope
 

@@ -11,10 +11,10 @@ class BootstrapAdmin {
     @Bean
     fun bootstrapAdministrator(
         userAccountService: UserAccountService,
-        @Value("\${app.bootstrap-admin.email:rozbergs@gmail.com}") email: String,
+        @Value("\${app.bootstrap-admin.email:}") email: String,
         @Value("\${app.bootstrap-admin.password:}") password: String,
     ) = ApplicationRunner {
-        if (password.isBlank()) return@ApplicationRunner
+        if (email.isBlank() || password.isBlank()) return@ApplicationRunner
 
         userAccountService.bootstrapAdministrator(email, password)
     }

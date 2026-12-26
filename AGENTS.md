@@ -3,7 +3,7 @@
 ## Orientation
 
 - Kotlin/Spring Boot API in `backend/`, React/TypeScript app in `frontend/`, PostgreSQL with Flyway. See `README.md` for architecture, local setup, and configuration.
-- Before starting a slice, read the current milestone plan and the latest handoff in `docs/`. Open older milestone documents only when the task needs them.
+- Before starting a slice, read the current milestone plan and the latest handoff in `docs/`. Older milestone documents are in `docs/archive/`; open them only when the task needs them.
 - Current plan: `docs/milestone-7-plan.md`. Photo storage and API contract: `docs/photo-storage-setup.md`.
 - When documents disagree, these instructions take precedence over older plans and handoffs.
 

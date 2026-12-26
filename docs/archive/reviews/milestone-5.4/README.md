@@ -7,4 +7,4 @@
 
 Screenshots, overview images, and raw results are kept outside the source tree. This record describes earlier checks; artifact cleanup on 2026-11-14 did not rerun the application tests or browser matrix.
 
-To repeat the browser review, start the local app on port 5174 and run `node docs/reviews/milestone-5.4/review.mjs` with Playwright and Chrome available. The script prints a temporary artifact directory outside the repository; optionally set `REVIEW_OUTPUT_DIR` to an external directory, `PLAYWRIGHT_MODULE` to an installed module, or `REVIEW_URL` to the local app URL. Screenshots, results, and the isolated browser profile all go to that artifact directory.
+To repeat the browser review, start the local app on port 5174 and run `node docs/archive/reviews/milestone-5.4/review.mjs` with Playwright and Chrome available. The script prints a temporary artifact directory outside the repository; optionally set `REVIEW_OUTPUT_DIR` to an external directory, `PLAYWRIGHT_MODULE` to an installed module, or `REVIEW_URL` to the local app URL. Screenshots, results, and the isolated browser profile all go to that artifact directory.

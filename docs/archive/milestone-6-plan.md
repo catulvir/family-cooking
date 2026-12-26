@@ -102,7 +102,7 @@ Use existing error-envelope conventions. Plan for 400 validation/malformed reque
 
 ## Ordered implementation slices
 
-Each behaviour starts with a failing test, followed by minimal implementation and refactoring. Acceptance criteria remain planned work unless a slice's implementation record says otherwise. Per the [project instructions](../AGENTS.md), earlier slices use targeted frontend tests and relevant backend verification; browser smoke checks and extensive frontend suites run in 6.6 unless the user explicitly requests them earlier. Focused lint/type/build checks can still run within a slice.
+Each behaviour starts with a failing test, followed by minimal implementation and refactoring. Acceptance criteria remain planned work unless a slice's implementation record says otherwise. Per the [project instructions](../../AGENTS.md), earlier slices use targeted frontend tests and relevant backend verification; browser smoke checks and extensive frontend suites run in 6.6 unless the user explicitly requests them earlier. Focused lint/type/build checks can still run within a slice.
 
 ### 6.1 — Recipe creation, detail, and ownership
 
